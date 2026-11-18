@@ -66,16 +66,18 @@ async def main():
                                 executable=next(iter(sorted((Path.home()/'.cache/ms-playwright').glob('chromium-*/chrome-linux64/chrome'))),None)
                             browser=await p.chromium.launch(executable_path=str(executable) if executable else None,args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
                             page=await browser.new_page(viewport={'width':1440,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                            await page.goto(base);await page.wait_for_function('typeof ready!=="undefined"&&ready')
-                            await page.locator('#message').fill('首次想了解机器学习');await page.locator('#send').click();await page.wait_for_function('!busy && activeSession!==null')
-                            sid=await page.evaluate('activeSession');await page.wait_for_selector('.preparation-status')
+                            await page.goto(base);await page.wait_for_selector('#app[aria-busy=false]')
+                            assert await page.locator('#welcome-recommendations').is_hidden()
+                            await page.locator('#message').fill('首次想了解机器学习');await page.locator('#send').click()
+                            await page.wait_for_selector('.preparation-status')
                             assert await page.locator('#conversation .video-card').count()==0
                             composer=await page.locator('.composer-wrap').bounding_box()
                             late=os.getenv('VIVIDEO_BROWSER_LATE')=='1'
                             if not late:
                                 search=library.claim_job('learning','browser-search')
                                 with patch('vivideo.download_worker.search_videos',return_value=[{'url':URL,'title':'机器学习 Python 实践','summary':'Python 模型训练'}]):await download_worker.run_job('learning',search)
-                            await page.locator('#message').fill('Python 动手实践，五分钟');await page.locator('#send').click();await page.wait_for_function('!busy')
+                            await page.locator('#message').fill('Python 动手实践，五分钟');await page.locator('#send').click()
+                            await page.wait_for_selector('#send:enabled')
                             assert await page.locator('#conversation .video-card').count()==0
                             if late:
                                 search=library.claim_job('learning','late-search')
@@ -107,9 +109,18 @@ async def main():
                             await page.set_viewport_size({'width':390,'height':844});await page.wait_for_timeout(400)
                             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                             await page.screenshot(path='/tmp/vivideo-local-library-mobile.png',full_page=True)
-                            await page.locator('[data-page=discover]').click();await page.wait_for_timeout(600);await page.locator('#history-new').click();await page.wait_for_function('welcomeAnimations.length===0')
-                            assert await page.evaluate('preparationEventKey')==''
-                            await page.evaluate('switchSpace("roaming")');await page.locator('[data-page=library]').click();await page.wait_for_function('document.querySelector("#local-cache-list").textContent.includes("还没有本地视频")')
+                            await page.locator('[data-page=discover]').click();await page.locator('#history-new').click()
+                            await page.wait_for_selector('#conversation',state='hidden')
+                            assert await page.locator('#conversation .bubble').count()==0
+                            await page.wait_for_selector('#video-grid.static-shelf [data-cover-state=ready]')
+                            assert await page.locator('#video-grid .card').count()==1
+                            await page.locator('#video-grid [data-action=watch]').click()
+                            await page.wait_for_selector('#watch-mount video')
+                            await page.locator('#close-watch').click()
+                            await page.locator('#space-toggle').click();await page.locator('#space-options [data-space=roaming]').click()
+                            await page.wait_for_selector('html[data-space=roaming] main:not([inert])')
+                            assert await page.locator('#welcome-recommendations').is_hidden()
+                            await page.locator('[data-page=library]').click();await page.wait_for_function('document.querySelector("#local-cache-list").textContent.includes("还没有本地视频")')
                             assert not errors,errors
                             await browser.close()
                             print('Browser passed: real gateway→ZMQ→model→MCP, first clarification, durable prefetch, real yt-dlp/FFmpeg pipeline, SSE selected-card promotion, cover, native playback, 25% watch event, stable input, pin/delete protection, mobile, new-session and space cleanup.')

@@ -11,8 +11,10 @@ class GatewayTests(unittest.TestCase):
         self.client = TestClient(app)
 
     def test_ui_and_assets(self):
-        self.assertEqual(self.client.get('/').status_code, 200)
-        self.assertEqual(self.client.get('/static/app.js').status_code, 200)
+        page = self.client.get('/')
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('/static/ui.js', page.text)
+        self.assertEqual(self.client.get('/static/ui.js').status_code, 200)
 
     def test_demo_contract(self):
         result = self.client.post('/api/chat', json={'message': 'AI Agent 入门', 'personalized': False, 'preferences': []})

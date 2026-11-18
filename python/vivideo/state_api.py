@@ -1,11 +1,11 @@
 """UI endpoints for server-owned conversations and explicitly confirmed space traits."""
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints
 
-from . import storage, media, library
+from . import storage, media, library, dialogue
 from .model_configs import Space
 
 router=APIRouter(prefix='/api/spaces/{space_id}')
@@ -18,6 +18,15 @@ class NewSession(BaseModel):
 
 class TraitInput(BaseModel):
     text: Text
+
+
+class TraitEdit(TraitInput):
+    expected_text: Text
+
+
+class VideoFeedback(BaseModel):
+    kind: Literal['like','dislike'] | None
+    session_id: UUID | None = None
 
 
 class ProposalDecision(BaseModel):
@@ -40,6 +49,16 @@ def session(space_id: Space,session_id: UUID):
     return storage.get_session(space_id,str(session_id))
 
 
+@router.get('/sessions/{session_id}/requests/{request_id}')
+def request_status(space_id: Space,session_id: UUID,request_id: UUID):
+    return storage.request_status(space_id,str(session_id),str(request_id))
+
+
+@router.get('/sessions/{session_id}/recommendations/{request_id}')
+def recommendation_evidence(space_id: Space,session_id: UUID,request_id: UUID):
+    return dialogue.evidence(space_id,str(session_id),str(request_id))
+
+
 @router.delete('/sessions/{session_id}',status_code=204)
 def delete_session(space_id: Space,session_id: UUID):
     storage.delete_session(space_id,str(session_id))
@@ -60,6 +79,11 @@ def add_trait(space_id: Space,request: TraitInput):
     return {'traits':storage.add_trait(space_id,request.text)}
 
 
+@router.patch('/traits/{trait_id}')
+def edit_trait(space_id: Space,trait_id: UUID,request: TraitEdit):
+    return {'traits':storage.edit_trait(space_id,str(trait_id),request.text,request.expected_text)}
+
+
 @router.delete('/traits/{trait_id}',status_code=204)
 def delete_trait(space_id: Space,trait_id: UUID):
     storage.delete_trait(space_id,str(trait_id))
@@ -73,6 +97,16 @@ def decide_proposal(space_id: Space,proposal_id: UUID,request: ProposalDecision)
 @router.get('/videos')
 def videos(space_id: Space,query: Annotated[str,Field(max_length=300)]=''):
     return {'videos':storage.list_videos(space_id,query)}
+
+
+@router.get('/video-feedback')
+def video_feedback(space_id: Space):
+    return {'items':dialogue.list_feedback(space_id)}
+
+
+@router.put('/videos/{video_id}/feedback')
+def set_video_feedback(space_id: Space,video_id: Annotated[str,Field(min_length=1,max_length=100)],request: VideoFeedback):
+    return dialogue.set_feedback(space_id,video_id,request.kind,str(request.session_id) if request.session_id else None)
 
 
 class WatchInput(BaseModel):

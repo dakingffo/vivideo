@@ -7,7 +7,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from vivideo.app import app
-from vivideo import service_status
+from vivideo import model_gateway, service_status
 
 REAL_CLIENT = httpx.AsyncClient
 
@@ -49,7 +49,7 @@ class ServiceStatusTests(unittest.TestCase):
             self.assertEqual(str(request.url), 'https://provider.example/v1/models')
             self.assertEqual(request.headers['Authorization'], 'Bearer private-secret')
             return httpx.Response(200, json={'data': [{'id': 'test-model'}]})
-        with patch.object(service_status.httpx, 'AsyncClient', side_effect=lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(handler), **kw)):
+        with patch.object(model_gateway.httpx, 'AsyncClient', side_effect=lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(handler), **kw)):
             for _ in range(2):
                 response = self.client.get('/api/service-status')
                 self.assertEqual(response.json()['model_api']['state'], 'connected')
@@ -71,7 +71,7 @@ class ServiceStatusTests(unittest.TestCase):
         ]:
             with self.subTest(status=status, body=body):
                 service_status._cache.clear()
-                with patch.object(service_status.httpx, 'AsyncClient', side_effect=lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(lambda r: httpx.Response(status, json=body)), **kw)):
+                with patch.object(model_gateway.httpx, 'AsyncClient', side_effect=lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(lambda r: httpx.Response(status, json=body)), **kw)):
                     data = self.client.get('/api/service-status').json()
                 self.assertEqual(data['database']['state'], 'connected')
                 self.assertEqual(data['model_api']['state'], expected)
@@ -80,7 +80,7 @@ class ServiceStatusTests(unittest.TestCase):
         self.configure()
         def handler(request):
             raise httpx.ConnectTimeout('private details', request=request)
-        with patch.object(service_status.httpx, 'AsyncClient', side_effect=lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(handler), **kw)):
+        with patch.object(model_gateway.httpx, 'AsyncClient', side_effect=lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(handler), **kw)):
             response = self.client.get('/api/service-status')
         self.assertEqual(response.json()['model_api']['state'], 'disconnected')
         self.assertNotIn('private details', response.text)

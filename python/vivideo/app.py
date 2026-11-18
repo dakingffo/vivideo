@@ -27,6 +27,16 @@ app.include_router(media_router)
 app.include_router(service_status_router)
 app.include_router(library_router)
 app.mount('/static', StaticFiles(directory=STATIC), name='static')
+
+
+@app.middleware('http')
+async def revalidate_frontend(request, call_next):
+    response=await call_next(request)
+    if request.url.path=='/' or request.url.path.startswith('/static/'):
+        response.headers['Cache-Control']='no-cache'
+    return response
+
+
 MODE = os.getenv('VIVIDEO_MODE', 'zmq')
 ENDPOINT = os.getenv('VIVIDEO_ZMQ_ENDPOINT', 'tcp://127.0.0.1:5555')
 
@@ -38,6 +48,7 @@ class ChatRequest(BaseModel):
     history: list[dict[str, str]] = Field(default_factory=list, max_length=50)
     preferences: list[str] = Field(default_factory=list, max_length=30)
     personalized: bool = True
+    expected_need_version: int | None = Field(default=None,ge=0,strict=True)
 
 VIDEOS = [
     dict(id='agent', title='从零理解 AI Agent：让模型开始行动', author='开发者学习室', minutes=16, category='AI Agent', level='入门', style='概念 + 实践', color='mint', mark='AGENT', subtitle='从一次对话，到一个工作流', summary='通过工具调用、记忆和规划三个概念，梳理 Agent 的基本工作方式。'),
@@ -110,7 +121,8 @@ async def chat(request: ChatRequest):
         await worker_request({'action':'ping'},timeout=2)
         result=await worker_request({'version':1,'request_id':str(request.request_id),'action':'chat',
             'payload':{'space_id':request.space_id,'session_id':str(request.session_id),
-                       'message':request.message.strip(),'personalized':request.personalized}})
+                       'message':request.message,'personalized':request.personalized,'expected_need_version':request.expected_need_version}},
+                       timeout=float(os.getenv('VIVIDEO_TURN_TIMEOUT','150'))+15)
         if not isinstance(result.get('message'),str) or not result['message'].strip() or not isinstance(result.get('videos'),list):
             raise HTTPException(502,'后端响应格式不正确')
         return result

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="715" viewBox="0 0 1500 715">
+    <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#426358"/></marker></defs>
+    <rect width="1500" height="715" fill="#fbfdfc"/>
+    <style>text{font-family:'Noto Sans CJK SC','Microsoft YaHei',sans-serif;fill:#233e33}.label{font-size:17px;fill:#527064}</style>
+    <text x="40" y="45" font-size="27" font-weight="600">图 5-1　每空间核心数据关系（含逻辑引用，完整表见正文）</text>
+<polyline points="310,155 420,155" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="345" y="140">1:N</text>
+<polyline points="1070,155 1180,155" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="1090" y="140">1:0..1</text>
+<polyline points="175,210 175,330" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="190" y="280">1:0..1</text>
+<polyline points="310,380 420,380" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="345" y="365">历史</text>
+<polyline points="935,210 935,330" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="950" y="280">1:0..1</text>
+<polyline points="175,435 175,555" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="190" y="510">会话请求</text>
+<polyline points="310,605 420,605" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="345" y="590">1:1</text>
+<polyline points="690,605 800,605" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="705" y="590">请求依据</text>
+<polyline points="1070,605 1180,605" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="1105" y="590">1:N</text>
+<polyline points="1070,180 1130,180 1130,500 1315,500 1315,555" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="1150" y="485">引用视频</text>
+<rect x="40" y="105" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="175.0" y="140" text-anchor="middle" font-size="22">sessions</text>
+<text x="175.0" y="170" text-anchor="middle" font-size="16">会话 · 摘要 · 删除标记</text>
+<rect x="420" y="105" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="555.0" y="140" text-anchor="middle" font-size="22">messages</text>
+<text x="555.0" y="170" text-anchor="middle" font-size="16">原文 / 回复 / 协议</text>
+<rect x="800" y="105" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="935.0" y="140" text-anchor="middle" font-size="22">videos</text>
+<text x="935.0" y="170" text-anchor="middle" font-size="16">规范来源 ID 与 URL</text>
+<rect x="1180" y="105" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="1315.0" y="140" text-anchor="middle" font-size="22">media_assets</text>
+<text x="1315.0" y="170" text-anchor="middle" font-size="16">缓存状态与附件事实</text>
+<rect x="40" y="330" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="175.0" y="365" text-anchor="middle" font-size="22">session_needs</text>
+<text x="175.0" y="395" text-anchor="middle" font-size="16">当前条件与版本</text>
+<rect x="420" y="330" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="555.0" y="365" text-anchor="middle" font-size="22">need_revisions</text>
+<text x="555.0" y="395" text-anchor="middle" font-size="16">按会话保存条件修订</text>
+<rect x="800" y="330" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="935.0" y="365" text-anchor="middle" font-size="22">video_feedback</text>
+<text x="935.0" y="395" text-anchor="middle" font-size="16">空间当前反馈 / 事件</text>
+<rect x="40" y="555" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="175.0" y="590" text-anchor="middle" font-size="22">requests</text>
+<text x="175.0" y="620" text-anchor="middle" font-size="16">请求状态与结果</text>
+<rect x="420" y="555" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="555.0" y="590" text-anchor="middle" font-size="22">request_attempts</text>
+<text x="555.0" y="620" text-anchor="middle" font-size="16">generation / 条件版本</text>
+<rect x="800" y="555" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="935.0" y="590" text-anchor="middle" font-size="22">recommendation_evidence</text>
+<text x="935.0" y="620" text-anchor="middle" font-size="16">条件 / 背景 / 候选观察</text>
+<rect x="1180" y="555" width="270" height="105" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="1315.0" y="590" text-anchor="middle" font-size="22">recommendation_items</text>
+<text x="1315.0" y="620" text-anchor="middle" font-size="16">顺序与冻结事实</text>
+</svg>

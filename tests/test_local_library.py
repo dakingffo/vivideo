@@ -50,6 +50,23 @@ class LocalLibraryTests(unittest.TestCase):
         for url in ('http://127.0.0.1/private','https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ','file:///etc/passwd'):
             self.assertEqual(self.client.post('/api/spaces/learning/local-videos',json={'url':url}).status_code,422)
 
+    def test_welcome_lists_every_playable_asset_without_crossing_spaces(self):
+        first=self.ready()
+        missing=self.ready(URL2)
+        pending=library.import_video('learning','https://vimeo.com/9999')['video_id']
+        with storage.database('learning') as db:
+            paths=db.execute('SELECT relative_path,thumbnail_path FROM media_assets WHERE video_id=?',(first,)).fetchone()
+            (library.root('learning')/f'assets/{missing}/video.mp4').unlink()
+            for index in range(101):
+                video_id=library.upsert_video(db,{'url':f'https://vimeo.com/{10000+index}'})
+                db.execute("UPDATE media_assets SET state='ready',relative_path=?,thumbnail_path=? WHERE video_id=?",(*paths,video_id))
+        visible=self.client.get('/api/spaces/learning/welcome-videos').json()['videos']
+        self.assertEqual(len(visible),102)
+        self.assertNotIn(missing,{video['id'] for video in visible})
+        self.assertNotIn(pending,{video['id'] for video in visible})
+        self.assertTrue(all(video['thumbnail_url'].startswith('/api/spaces/learning/local-videos/') for video in visible))
+        self.assertEqual(self.client.get('/api/spaces/roaming/welcome-videos').json()['videos'],[])
+
     def test_first_clarification_and_next_ready_selection(self):
         vid=self.ready();video=library.query_videos('learning')[0]
         first=self.complete(draft={'topic':'机器学习','queries':['机器学习 入门']},items=[video])

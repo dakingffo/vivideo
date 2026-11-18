@@ -30,7 +30,7 @@ class Model(BaseHTTPRequestHandler):
             self.send_response(401);self.end_headers();return
         names=[t['function']['name'] for t in data['tools']]
         assert 'prepare_domain_videos' in names and 'query_local_videos' in names
-        first='首次' in data['messages'][current]['content']
+        first='首次' in json.loads(data['messages'][current]['content'])['user_message']
         if not results:
             calls=[('prepare_domain_videos',{'topic':'机器学习','queries':['机器学习 Python']})]
             if not first:calls.append(('query_local_videos',{'query':'机器学习','ready_only':False}))

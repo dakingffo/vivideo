@@ -187,9 +187,10 @@ class BackendIntegrationTests(unittest.TestCase):
         prior_assistants=[m for m in FixtureHandler.calls[-1]['messages'] if m['role']=='assistant']
         self.assertTrue(any(m.get('reasoning_content')=='fixture reasoning context' for m in prior_assistants))
         self.assertNotIn('_protocol_turn',json.dumps(self.client.get('/api/spaces/learning/sessions/'+sid).json()))
-        self.assertNotIn('喜欢代码实战',FixtureHandler.calls[-1]['messages'][1]['content'])
+        self.assertNotIn('喜欢代码实战',json.dumps(FixtureHandler.calls[-1]['messages'],ensure_ascii=False))
         self.assertEqual(self.chat(sid,'只聊聊',personalized=True).status_code,200)
-        self.assertIn('喜欢代码实战',FixtureHandler.calls[-1]['messages'][1]['content'])
+        current_context=json.loads(FixtureHandler.calls[-1]['messages'][-1]['content'])['conversation_context']
+        self.assertIn('喜欢代码实战',[trait['text'] for trait in current_context['confirmed_space_traits']])
         self.assertNotIn('private-auth-key',json.dumps(FixtureHandler.calls))
         self.client.put('/api/model-configs/'+self.config['id'],json={'name':'Fixture edited','base_url':self.config['base_url'],'model':'different-model'})
         self.assertEqual(self.chat(sid,'只聊聊').status_code,200)

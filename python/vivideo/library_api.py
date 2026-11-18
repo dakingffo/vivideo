@@ -38,6 +38,11 @@ def local_videos(space_id: Space,query: str='',ready_only: bool=True):
     return {'videos':library.query_videos(space_id,query[:300],ready_only)}
 
 
+@router.get('/welcome-videos')
+def welcome_videos(space_id: Space):
+    return {'videos':library.welcome_videos(space_id)}
+
+
 @router.get('/cache')
 def cache(space_id: Space):
     return library.cache_status(space_id)

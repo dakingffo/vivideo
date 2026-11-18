@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="630" viewBox="0 0 1500 630">
+    <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#426358"/></marker></defs>
+    <rect width="1500" height="630" fill="#fbfdfc"/>
+    <style>text{font-family:'Noto Sans CJK SC','Microsoft YaHei',sans-serif;fill:#233e33}.label{font-size:17px;fill:#527064}</style>
+    <text x="40" y="45" font-size="27" font-weight="600">图 2-1　实际进程、依赖与共享数据目录</text>
+<polyline points="250,285 350,285" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="280" y="270">HTTP</text>
+<polyline points="590,270 650,270 650,140 710,140" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="600" y="210">ZMQ</text>
+<polyline points="980,140 1120,140" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="1020" y="125">stdio</text>
+<polyline points="980,170 1050,170 1050,305 1120,305" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="995" y="235">HTTPS</text>
+<polyline points="470,340 470,470" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="480" y="420">短事务</text>
+<polyline points="845,190 845,405 550,405 550,470" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="675" y="430">读取 / 提交</text>
+<polyline points="590,520 710,520" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="605" y="505">持久任务</text>
+<polyline points="980,520 1120,520" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="995" y="505">校验后发布</text>
+<polyline points="1250,470 1250,385 585,385 585,340" fill="none" stroke="#426358" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="label" x="1010" y="375">网关读取媒体</text>
+<rect x="40" y="240" width="210" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="145.0" y="275" text-anchor="middle" font-size="22">浏览器</text>
+<text x="145.0" y="305" text-anchor="middle" font-size="16">React / CSS</text>
+<rect x="350" y="240" width="240" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="470.0" y="275" text-anchor="middle" font-size="22">FastAPI 网关</text>
+<text x="470.0" y="305" text-anchor="middle" font-size="16">JSON · SSE · Range/HEAD</text>
+<rect x="710" y="90" width="270" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="845.0" y="125" text-anchor="middle" font-size="22">ZMQ 对话 Worker</text>
+<text x="845.0" y="155" text-anchor="middle" font-size="16">ModelGateway · 工具编排</text>
+<rect x="1120" y="90" width="260" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="1250.0" y="125" text-anchor="middle" font-size="22">每回合 MCP 子进程</text>
+<text x="1250.0" y="155" text-anchor="middle" font-size="16">作用域固定 · 工具暂存</text>
+<rect x="1120" y="255" width="260" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="1250.0" y="290" text-anchor="middle" font-size="22">外部模型 API</text>
+<text x="1250.0" y="320" text-anchor="middle" font-size="16">可配置 Chat Completions</text>
+<rect x="710" y="470" width="270" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="845.0" y="505" text-anchor="middle" font-size="22">下载 Worker</text>
+<text x="845.0" y="535" text-anchor="middle" font-size="16">搜索 · yt-dlp · FFmpeg</text>
+<rect x="350" y="470" width="240" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="470.0" y="505" text-anchor="middle" font-size="22">SQLite 数据</text>
+<text x="470.0" y="535" text-anchor="middle" font-size="16">全局配置 / 独立空间库</text>
+<rect x="1120" y="470" width="260" height="100" rx="12" fill="#edf5f0" stroke="#769e8d" stroke-width="2"/>
+<text x="1250.0" y="505" text-anchor="middle" font-size="22">本地媒体</text>
+<text x="1250.0" y="535" text-anchor="middle" font-size="16">MP4 · 封面 · VTT</text>
+</svg>

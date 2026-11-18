@@ -6,6 +6,8 @@ ViVideo 是一个本地视频优先的对话式探索应用。用户提出感兴
 
 - 学习、漫游两个独立空间，分别保存会话、记忆、偏好与视频缓存。
 - 支持多套模型 API 配置，通过 MCP 工具完成视频检索、记忆更新和偏好提议。
+- 当前条件独立保存并按版本更新，时长上限与排除项由服务端复核。
+- 喜欢与不感兴趣保存到服务端，推荐可查看当轮依据；刷新后可恢复未完成请求。
 - 后台下载、校验和缓存视频，支持任务恢复、容量管理与站内播放。
 - 长期偏好经用户确认后保存；有效观看严格超过视频总时长的 25% 才记录。
 - 推荐条目不超过 3 条时静态显示，更多条目采用循环滚动。
@@ -14,14 +16,17 @@ ViVideo 是一个本地视频优先的对话式探索应用。用户提出感兴
 
 ## 技术栈与运行范围
 
-前端使用原生 HTML/CSS/JavaScript；后端使用 FastAPI、ZMQ、Python 对话与下载 Worker、MCP、SQLite 和 Markdown 记忆。媒体处理使用 yt-dlp、FFmpeg、ffprobe，Node 用于相关下载运行时。
+前端使用 React 和 CSS，由 FastAPI 分发静态资源；后端使用 ZMQ、Python 对话与下载 Worker、MCP、SQLite 和 Markdown 记忆。ModelGateway 统一封装模型 API。媒体处理使用 yt-dlp、FFmpeg 和 ffprobe。
 
 需要 Python 3.11+，当前支持 Linux/macOS，Windows 使用 WSL。不要求 GPU 或 CUDA。当前是面向可信访问者的单用户应用。
+
+账号登录、多用户授权和约千条 CSV 元数据批量导入列为 future work。
 
 ## 文档
 
 | 文档 | 内容 |
 |---|---|
+| [系统设计说明书 V1.3](docs/desgin/system-design-v1.3.md) · [Word](docs/对话式视频推荐系统设计说明书-V1.3.docx) | 本期范围、实际架构、数据与接口、质量要求、原需求追溯 |
 | [部署指南](docs/deployment.md) | 环境安装、启动、模型与搜索配置、数据迁移、运行参数、systemd |
 | [开发指南](docs/dev.md) | 可编辑安装、自动重载、前端修改、测试、构建安装包 |
 | [架构说明](docs/desgin/architecture.md) | 对话与预取流程、MCP、存储与队列一致性、媒体适配及接口 |

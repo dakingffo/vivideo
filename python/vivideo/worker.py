@@ -30,7 +30,9 @@ async def handle(payload):
         message=request['message']
         if not isinstance(message,str) or not message.strip() or len(message)>4000:
             raise StateError('消息内容无效',422)
-        return await process_turn(space,sid,rid,message.strip(),bool(request.get('personalized',True)))
+        version=request.get('expected_need_version')
+        if version is not None and (type(version) is not int or version<0):raise StateError('条件版本无效',422)
+        return await process_turn(space,sid,rid,message,bool(request.get('personalized',True)),version)
     except (StateError,AgentError) as exc:
         return {'error':str(exc),'status_code':exc.status}
     except (KeyError,ValueError,TypeError):

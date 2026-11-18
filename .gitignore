@@ -20,6 +20,9 @@ __pycache__/
 /build/
 *.egg-info/
 .venv/
+/docs/**/对话式视频推荐系统设计说明书-V1.2*
+/docs/对话式视频推荐系统设计说明书-V1.2*
+/frontend/node_modules/
 
 # Local credentials and environment overrides
 .env

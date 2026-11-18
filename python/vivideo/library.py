@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 from hashlib import sha256
 
-from . import storage
+from . import storage, dialogue
 from .search import canonical_video_url
 
 
@@ -142,9 +142,28 @@ def cancel_obsolete(db):
 def video_public(row, space, reason='本地缓存视频'):
     row = dict(row)
     return {'id':row['video_id'],'url':row['url'],'title':row.get('title') or row['url'],
-            'author':row.get('author') or '本地视频','summary':row.get('summary',''),
+            'author':row.get('author') or '作者未知','summary':row.get('summary',''),
             'duration_seconds':row.get('duration',0),'reason':reason,'local':True,'cache_state':row['state'],
             'category':'视频','level':'','style':'','mark':'VIDEO','subtitle':'','color':'mint' if space=='learning' else 'blue'}
+
+
+def welcome_videos(space):
+    if not enabled():
+        return []
+    with storage.database(space) as db:
+        rows=db.execute("""SELECT a.*,v.url FROM media_assets a JOIN videos v ON v.id=a.video_id
+            WHERE a.state='ready' ORDER BY a.video_id""").fetchall()
+    videos=[]
+    for row in rows:
+        try:asset_path(space,row['relative_path'])
+        except storage.StateError:continue
+        thumbnail=None
+        try:
+            asset_path(space,row['thumbnail_path'])
+            thumbnail=f"/api/spaces/{space}/local-videos/{row['video_id']}/cover"
+        except storage.StateError:pass
+        videos.append({**video_public(row,space),'thumbnail_url':thumbnail})
+    return videos
 
 
 def visible_videos(db, space, items):
@@ -155,16 +174,27 @@ def visible_videos(db, space, items):
         if row:
             try:asset_path(space,row['relative_path'])
             except storage.StateError:continue
-            visible.append(video_public(row,space,item.get('reason','本地缓存视频')))
+            # Saved facts stay fixed; only asset availability is read live.
+            visible.append({**video_public(row,space,item.get('reason','本地缓存视频')),**item,'cache_state':'ready'})
     return visible
 
 
-def query_videos(space, query='', ready_only=True):
+def query_videos(space, query='', ready_only=True, *, conditions=None, limit=100):
+    conditions=conditions or {}
     with storage.database(space) as db:
-        rows = db.execute("""SELECT a.*,v.url FROM media_assets a JOIN videos v ON v.id=a.video_id
+        sql="""SELECT a.*,v.url FROM media_assets a JOIN videos v ON v.id=a.video_id
           WHERE a.state!='evicted' AND (?=0 OR a.state='ready') AND instr(lower(a.title||' '||a.summary||' '||v.query||' '||v.url),lower(?))>0
-          ORDER BY a.state='ready' DESC,a.last_access DESC LIMIT 100""", (int(ready_only),query)).fetchall()
-        return [video_public(r,space) for r in rows]
+          """
+        args=[int(ready_only),query]
+        maximum=conditions.get('max_duration_seconds',{})
+        if maximum.get('state')=='specified':
+            sql+=' AND a.duration>0 AND a.duration<=?';args.append(maximum['value'])
+        excluded=conditions.get('excluded_terms',{})
+        if excluded.get('state')=='specified':
+            for term in excluded['value']:
+                sql+=" AND instr(lower(a.title||' '||a.summary||' '||a.author),lower(?))=0";args.append(term)
+        rows=db.execute(sql+" ORDER BY a.state='ready' DESC,a.last_access DESC LIMIT ?",[*args,limit]).fetchall()
+        return [video_public(r,space) for r in rows if dialogue.matches(conditions,dict(r))]
 
 
 def publish(db, space, sid):
@@ -174,14 +204,21 @@ def publish(db, space, sid):
         return
     rids = [r[0] for r in db.execute('SELECT DISTINCT request_id FROM pending_recommendations WHERE plan_id=?',(plan['id'],))]
     for rid in rids:
-        request = db.execute("SELECT result FROM requests WHERE id=? AND status='complete'",(rid,)).fetchone()
+        request = db.execute("SELECT * FROM requests WHERE id=? AND status='complete'",(rid,)).fetchone()
         if not request:
             continue
         result = json.loads(request['result'])
         rows = db.execute("""SELECT a.*,v.url,c.reason FROM pending_recommendations c
           JOIN media_assets a ON a.video_id=c.video_id JOIN videos v ON v.id=a.video_id
           WHERE c.plan_id=? AND c.request_id=? AND a.state='ready' ORDER BY c.rowid""",(plan['id'],rid)).fetchall()
-        result['videos'] = [video_public(r,space,r['reason']) for r in rows]
+        need=dialogue.get_need(db,sid)
+        record=db.execute('SELECT conditions,context FROM recommendation_evidence WHERE request_id=?',(rid,)).fetchone()
+        conditions=json.loads(record['conditions']) if record else need['conditions']
+        context=json.loads(record['context']) if record else {}
+        feedback=context.get('feedback',[]) if record else dialogue.feedback_rows(db,None if request['personalized'] else sid)
+        blocked=set(context.get('blocked_video_ids',[item['video_id'] for item in feedback if item['kind']=='dislike']))
+        items=[video_public(r,space,r['reason']) for r in rows if r['video_id'] not in blocked and dialogue.matches(conditions,dict(r))]
+        result['videos'] = dialogue.freeze_items(db,rid,items[:dialogue.result_limit()])
         result['preparation'] = public_plan(db,plan)
         if json.dumps(result,ensure_ascii=False)==request['result']:continue
         db.execute('UPDATE requests SET result=? WHERE id=?',(json.dumps(result,ensure_ascii=False),rid))
@@ -319,8 +356,9 @@ def session_preparation(space, sid):
         # Return only the original response identities and public video snapshots.
         turns=[]
         for row in db.execute("SELECT payload FROM messages WHERE session_id=? AND role='assistant'",(sid,)):
-            payload=json.loads(row['payload']);turns.append({'request_id':payload.get('request_id'),'videos':visible_videos(db,space,payload.get('videos',[]))})
-        return {'preparation':public_plan(db,plan) if plan else None,'turns':turns}
+            payload=json.loads(row['payload']);turns.append({'request_id':payload.get('request_id'),'videos':visible_videos(db,space,payload.get('videos',[])),
+                'has_evidence':bool(db.execute('SELECT 1 FROM recommendation_evidence WHERE request_id=?',(payload.get('request_id'),)).fetchone())})
+        return {'preparation':public_plan(db,plan) if plan else None,'turns':turns,'current_need':dialogue.get_need(db,sid)}
 
 
 def reconcile(space):
