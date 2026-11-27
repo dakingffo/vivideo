@@ -169,8 +169,8 @@ function TraitProposals({proposals}) {
   return <div className="trait-proposals"><p>这些偏好要记在当前空间吗？你可以修改后保存。</p>
     {proposals.map(proposal => <div className="trait-proposal" data-proposal={proposal.id} key={proposal.id}>
       <input maxLength={200} defaultValue={proposal.text} aria-label="待确认的用户特征" /><small>依据：{proposal.evidence}</small>
-      <div><button className="text-button" type="button" data-trait-decision="accept">记住</button>
-        <button className="text-button" type="button" data-trait-decision="reject">忽略</button></div>
+      <div><button className="text-button" type="button" data-trait-decision="confirm">记住</button>
+        <button className="text-button" type="button" data-trait-decision="ignore">忽略</button></div>
     </div>)}
   </div>;
 }
@@ -206,16 +206,14 @@ export function showConversation(items, onScroll) {
   });
 }
 
-export function showDetail(video, kind, note, destination, onSave) {
-  show('detail-content', <Fragment key={video.id}><span className="eyebrow">VIDEO NOTES</span><h2 style={{marginTop:20}}>{video.title}</h2>
+export function showDetail(video, kind, destination) {
+  show('detail-content', <Fragment key={video.id}><span className="eyebrow">VIDEO DETAILS</span><h2 style={{marginTop:20}}>{video.title}</h2>
     {video.url && <button type="button" className="primary" data-action="watch" data-id={video.id}>在这里播放 ▶</button>}
     <p>{video.summary}</p><p>{video.author}{video.minutes ? ' · ' + video.minutes + ' 分钟' : ''}{video.level ? ' · ' + video.level : ''}</p>
     <div className="card-tags"><span>{video.category}</span><span>{video.style}</span></div>
     <p className="detail-reason">✦ AI 推荐理由<br />{video.reason || '示例推荐：探索 AI 与工程实践，找到下一步学习方向。'}</p>
     <div className="card-actions detail-feedback"><button data-action="like" data-id={video.id} className={kind === 'like' ? 'selected' : ''}>♡ 喜欢</button>
       <button data-action="dislike" data-id={video.id} className={kind === 'dislike' ? 'selected' : ''}>− 不感兴趣</button></div>
-    <label htmlFor="note">我的学习笔记</label><textarea id="note" defaultValue={note} placeholder="记下你想学的内容或观看心得…" />
-    <button id="save-note" className="primary" onClick={onSave}>保存笔记</button><br />
     <a className="external" target="_blank" rel="noopener noreferrer" href={destination}>{video.url ? '打开原视频 ↗' : '在 Bilibili 搜索此主题 ↗'}</a>
     <p style={{fontSize:10}}>{video.url ? '来自网络搜索，内容与可用性以来源平台为准。' : '当前为虚构示例元数据，搜索链接不代表已核验的视频来源。'}</p>
   </Fragment>);
@@ -264,7 +262,7 @@ export function showCache(space, assets, jobs, formatBytes) {
         {asset.state === 'ready' && <button className="text-button" data-action="watch" data-id={asset.video_id}>播放</button>}
         <button className="text-button" data-cache-pin={asset.video_id} data-pinned={asset.pinned ? '1' : '0'}>{asset.pinned ? '取消保留' : '保留'}</button>
         {job ? <button className="text-button" data-cache-cancel={job.id}>取消下载</button> :
-          ['failed','missing'].includes(asset.state) && <button className="text-button" data-cache-retry={asset.video_id}>重新下载</button>}
+          ['failed','missing'].includes(asset.state) && <button className="text-button" data-cache-retry={asset.video_id} data-cache-retry-job={latest?.status === 'failed' && latest.attempts < 3 ? latest.id : ''}>重新下载</button>}
         <button className="text-button" data-cache-delete={asset.video_id}>清理</button>
       </div></article>;
   }) : <p className="cache-empty">当前空间还没有本地视频。提出一个感兴趣的领域，或粘贴视频链接开始准备。</p>}</Fragment>);

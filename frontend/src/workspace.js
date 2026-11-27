@@ -13,14 +13,14 @@ export function startWorkspace(){
  // Preserve the original single-space data once, in the learning space only.
  if(!read('vivideo.spacesMigrated',false)){
   try{
-   for(const key of ['saved','tags','feedback','notes','sessions','activeSession','personalized']){
+   for(const key of ['saved','tags','feedback','sessions','activeSession','personalized']){
     const value=localStorage.getItem('vivideo.'+key);
     if(value!==null&&localStorage.getItem('vivideo.space.learning.'+key)===null)localStorage.setItem('vivideo.space.learning.'+key,value);
    }
    localStorage.setItem('vivideo.spacesMigrated','true');
   }catch{}
  }
- let saved={},tags=[],feedback={},notes={},sessions=[],activeSession=null;
+ let saved={},tags=[],feedback={},sessions=[],activeSession=null;
  let videos=[],initialVideos={learning:[],roaming:[]},history=[],busy=false,mode='demo',page='discover',resultDemo=true;
  const welcomeVideosBySpace=new Map(),welcomeRequests=new Map();
  let spaceTransition=false,ready=false,requestController=null,pendingMessage='';
@@ -66,9 +66,19 @@ export function startWorkspace(){
   if(!response.ok){let detail='数据保存失败，请重试';try{const data=await response.json();if(typeof data.detail==='string')detail=data.detail}catch{}throw Error(detail)}
   return response.status===204?null:response.json();
  }
+ async function fetchRemoteCollections(space){
+  const items=[];let cursor=null;
+  do{
+   const query=cursor?'?limit=100&cursor='+encodeURIComponent(cursor):'?limit=100';
+   const pageData=await stateAPI(space,'/collections'+query);
+   items.push(...(pageData.items||[]));
+   cursor=pageData.next_cursor;
+  }while(cursor);
+  return Object.fromEntries(items.map(item=>[item.video_id||item.id,item]));
+ }
  async function fetchRemoteSpace(space){
-  const [conversationData,traitData,feedbackData]=await Promise.all([stateAPI(space,'/sessions'),stateAPI(space,'/traits'),stateAPI(space,'/video-feedback')]);
-  return {sessions:conversationData.sessions,traits:traitData.traits,feedback:Object.fromEntries(feedbackData.items.map(item=>[item.video_id,item.kind]))};
+  const [conversationData,traitData,feedbackData,collectionsMap]=await Promise.all([stateAPI(space,'/sessions'),stateAPI(space,'/traits'),stateAPI(space,'/video-feedback'),fetchRemoteCollections(space)]);
+  return {sessions:conversationData.sessions,traits:traitData.traits,feedback:Object.fromEntries(feedbackData.items.map(item=>[item.video_id,item.kind])),saved:collectionsMap};
  }
  function cacheRemoteSpace(space,data){
   const key=name=>`vivideo.space.${space}.${name}`;
@@ -77,11 +87,12 @@ export function startWorkspace(){
   const oldFeedback=localStorage.getItem(key('feedback'));
   if(oldFeedback&&!localStorage.getItem(key('legacyFeedback')))localStorage.setItem(key('legacyFeedback'),oldFeedback);
   localStorage.setItem(key('feedback'),JSON.stringify(data.feedback||{}));
+  localStorage.setItem(key('saved'),JSON.stringify(data.saved||{}));
   const nextView={...view,history:session?.history||[],recommendationTurns:session?.recommendationTurns||[],activeSession:session?.id||null,resultDemo:false,videos:session?.videos||[],chatStarted:Boolean(session?.history.length)};
   try{localStorage.setItem(key('sessions'),JSON.stringify(data.sessions));localStorage.setItem(key('traits'),JSON.stringify(data.traits));localStorage.setItem(key('tags'),JSON.stringify(data.traits.map(t=>t.text)));localStorage.setItem(key('activeSession'),JSON.stringify(session?.id||null));localStorage.setItem(key('view'),JSON.stringify(nextView))}catch{throw Error('浏览器无法缓存服务端数据，请检查存储设置')}
  }
  function cancelPendingTurn(){
-  if(pendingTurn){const turn=pendingTurn;pendingTurn=null;clearPendingTicket(turn.space);fetch(`/api/spaces/${turn.space}/requests/${turn.id}/cancel`,{method:'POST',keepalive:true}).catch(()=>{})}
+  if(pendingTurn){const turn=pendingTurn;pendingTurn=null;clearPendingTicket(turn.space);if(turn.session)fetch(`/api/spaces/${turn.space}/sessions/${turn.session}/requests/${turn.id}/cancel`,{method:'POST',keepalive:true}).catch(()=>{})}
  }
  function savePendingTicket(ticket){try{sessionStorage.setItem('vivideo.pending.'+ticket.space,JSON.stringify(ticket))}catch{}}
  function clearPendingTicket(space){try{sessionStorage.removeItem('vivideo.pending.'+space)}catch{}}
@@ -130,7 +141,7 @@ export function startWorkspace(){
    while(pendingTurn===ticket&&origin===spaceId&&sid===activeSession){
     const data=await stateAPI(origin,`/sessions/${sid}/requests/${ticket.id}`);
     if(pendingTurn!==ticket||origin!==spaceId||sid!==activeSession)return;
-    if(data.status==='pending'){await new Promise(resolve=>setTimeout(resolve,800));continue}
+    if(data.status==='pending'&&!data.retryable){await new Promise(resolve=>setTimeout(resolve,800));continue}
     if(data.status==='complete'){
      const remote=await fetchRemoteSpace(origin);if(origin!==spaceId||sid!==activeSession)return;
      persist('view',{...readSpace('view',{}),draft:$('#message').value});
@@ -150,12 +161,12 @@ export function startWorkspace(){
  function attachTraitProposals(host,proposals){patchBubble(host,{proposals:proposals.filter(item=>item.status==='pending')})}
  document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-trait-decision]');if(!button)return;
-  const row=button.closest('[data-proposal]');const text=row.querySelector('input').value.trim();const accept=button.dataset.traitDecision==='accept';if(accept&&!text){toast('特征不能为空');return}
+  const row=button.closest('[data-proposal]');const text=row.querySelector('input').value.trim();const action=button.dataset.traitDecision==='confirm'?'confirm':'ignore';if(action==='confirm'&&!text){toast('特征不能为空');return}
   const origin=spaceId,sid=activeSession;row.querySelectorAll('button,input').forEach(el=>el.disabled=true);
   try{
-   const data=await stateAPI(origin,`/trait-proposals/${row.dataset.proposal}/decision`,{method:'POST',body:JSON.stringify({accept,text:accept?text:null})});
+   const data=await stateAPI(origin,`/trait-proposals/${row.dataset.proposal}`,{method:'PATCH',body:JSON.stringify({action,edited_text:action==='confirm'?text:null})});
    if(origin!==spaceId)return;spaceTraits=data.traits;tags=spaceTraits.map(t=>t.text);persist('traits',spaceTraits);persist('tags',tags);
-   const session=sessions.find(s=>s.id===sid);const proposal=session?.trait_proposals?.find(p=>p.id===row.dataset.proposal);if(proposal)proposal.status=accept?'accepted':'rejected';persist('sessions',sessions);const host=row.closest('.bubble');const item=bubbleData(host);if(item)attachTraitProposals(host,(item.proposals||[]).filter(p=>p.id!==row.dataset.proposal));renderTags();toast(accept?'已记入当前空间':'已忽略这条提议');
+   const session=sessions.find(s=>s.id===sid);const proposal=session?.trait_proposals?.find(p=>p.id===row.dataset.proposal);if(proposal)proposal.status=data.proposal?.status||(action==='confirm'?'confirmed':'ignored');persist('sessions',sessions);const host=row.closest('.bubble');const item=bubbleData(host);if(item)attachTraitProposals(host,(item.proposals||[]).filter(p=>p.id!==row.dataset.proposal));renderTags();toast(action==='confirm'?'已记入当前空间':'已忽略这条提议');
   }catch(error){if(origin===spaceId){row.querySelectorAll('button,input').forEach(el=>el.disabled=false);toast(error.message)}}
  });
 
@@ -360,8 +371,19 @@ export function startWorkspace(){
    (b.closest('#video-grid')&&welcomeVideos().find(v=>v.id===b.dataset.id))||videos.find(v=>v.id===b.dataset.id)||saved[b.dataset.id]||localCacheVideos.get(b.dataset.id)||freshVideos().find(v=>v.id===b.dataset.id);if(!v)return;
   const action=b.dataset.action;
   if(action==='save'){
-   if(saved[v.id]){delete saved[v.id];toast('已取消收藏')}else{saved[v.id]=v;toast('已加入我的资料库')}
-   persist('saved',saved);if(v.local)stateAPI(spaceId,'/local-videos/'+encodeURIComponent(v.id),{method:'PATCH',body:JSON.stringify({pinned:Boolean(saved[v.id])})}).catch(error=>toast(error.message));render();
+   const nextCollected=!Boolean(saved[v.id]),origin=spaceId;
+   if(mode==='zmq'&&v.url){
+    b.disabled=true;
+    try{
+     await stateAPI(origin,'/collections/'+encodeURIComponent(v.id),{method:'PUT',body:JSON.stringify({collected:nextCollected})});
+     if(origin!==spaceId)return;
+     if(nextCollected){saved[v.id]=v;toast('已加入我的资料库')}else{delete saved[v.id];toast('已取消收藏')}
+     persist('saved',saved);render();
+    }catch(error){if(origin===spaceId)toast(error.message)}finally{b.disabled=false}
+   }else{
+    if(nextCollected){saved[v.id]=v;toast('已加入我的资料库')}else{delete saved[v.id];toast('已取消收藏')}
+    persist('saved',saved);render();
+   }
   }else if(action==='like'||action==='dislike'){
    const origin=spaceId,next=feedback[v.id]===action?null:action;
    if(mode==='zmq'&&v.url){
@@ -374,10 +396,8 @@ export function startWorkspace(){
  function videoDestination(v){try{const url=new URL(v.url);if(['https:','http:'].includes(url.protocol))return url.href}catch{}return 'https://search.bilibili.com/all?keyword='+encodeURIComponent(v.title)}
  function showDetail(v){
   $('#detail')._video=v;
-  ui.showDetail(v,feedback[v.id],notes[v.id]||'',videoDestination(v),()=>{
-   notes[v.id]=$('#note').value;persist('notes',notes);toast('笔记已保存');
-  });
-  $('#note').value=notes[v.id]||'';$('#detail').showModal();
+  ui.showDetail(v,feedback[v.id],videoDestination(v));
+  $('#detail').showModal();
  }
  $('#close-detail').onclick=()=>$('#detail').close();$('#detail').onclick=e=>{if(e.target===$('#detail')){const r=$('#detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('#detail').close()}};
  function renderSpaceMenu(){
@@ -404,7 +424,7 @@ export function startWorkspace(){
  }
  function loadSpace(){
   const space=SPACES.find(s=>s.id===spaceId);
-  spaceTraits=readSpace('traits',[]);saved=readSpace('saved',{});tags=mode==='zmq'?spaceTraits.map(t=>t.text):readSpace('tags',[...space.tags]);feedback=readSpace('feedback',{});notes=readSpace('notes',{});
+  spaceTraits=readSpace('traits',[]);saved=readSpace('saved',{});tags=mode==='zmq'?spaceTraits.map(t=>t.text):readSpace('tags',[...space.tags]);feedback=readSpace('feedback',{});
   sessions=readSpace('sessions',[]);activeSession=readSpace('activeSession',null);history=[];recommendationTurns=[];videos=freshVideos();resultDemo=true;page='discover';
   const view=readSpace('view',null);const session=sessions.find(s=>s.id===activeSession);
   if(view){history=view.history||[];recommendationTurns=view.recommendationTurns||[];activeSession=view.activeSession;resultDemo=view.resultDemo;videos=restoreVideoSelection(view.videos||freshVideos(),resultDemo);page=['discover','library','profile'].includes(view.page)?view.page:'discover'}
@@ -634,7 +654,7 @@ export function startWorkspace(){
  $('#new-model-config').onclick=()=>{if(!settingsBusy){editModelConfig();$('#api-name').focus()}};
  $('#cancel-model-edit').onclick=()=>{$('#settings-form').hidden=true;$('#api-key').value='';modelStatus('')};
  function selectModel(id){
-  modelOperation(async()=>{await modelAPI('/selection/'+settingsSpaceId,{method:'PUT',body:JSON.stringify({config_id:id})});selectedModelId=id;toast('当前空间已切换模型')}).then(()=>refreshServiceStatus());
+  modelOperation(async()=>{await stateAPI(settingsSpaceId,'/model-selection',{method:'PUT',body:JSON.stringify({config_id:id})});selectedModelId=id;toast('当前空间已切换模型')}).then(()=>refreshServiceStatus());
  }
  $('#model-config-list').onclick=e=>{
   if(settingsBusy)return;
@@ -654,7 +674,7 @@ export function startWorkspace(){
    const config=await modelAPI(editingModelId?'/'+editingModelId:'',{method:editingModelId?'PUT':'POST',body:JSON.stringify(payload)});
    // Clear the secret immediately after persistence, including if subsequent selection fails.
    $('#api-key').value='';editingModelId=config.id;
-   if(created)await modelAPI('/selection/'+settingsSpaceId,{method:'PUT',body:JSON.stringify({config_id:config.id})});
+   if(created)await stateAPI(settingsSpaceId,'/model-selection',{method:'PUT',body:JSON.stringify({config_id:config.id})});
    await refreshModelConfigs();$('#settings-form').hidden=true;
    try{localStorage.removeItem(`vivideo.space.${settingsSpaceId}.modelAPI`);sessionStorage.removeItem(`vivideo.space.${settingsSpaceId}.apiKey`)}catch{}
    toast('模型配置已保存');
@@ -842,7 +862,7 @@ export function startWorkspace(){
   if(!force&&key===preparationEventKey)return;
   stopPreparationEvents();if(!key)return;
   const origin=spaceId,sid=activeSession;preparationEventKey=key;
-  preparationEvents=new EventSource(`/api/spaces/${origin}/sessions/${sid}/events`);
+  preparationEvents=new EventSource(`/api/spaces/${origin}/events?session_id=${encodeURIComponent(sid)}`);
   preparationEvents.addEventListener('preparation',event=>{
    if(origin!==spaceId||sid!==activeSession||busy)return;
    try{applyPreparation(JSON.parse(event.data))}catch{}
@@ -898,14 +918,15 @@ export function startWorkspace(){
  };
  $('#cache-quota-form').onsubmit=async event=>{
   event.preventDefault();const origin=spaceId;
-  try{await stateAPI(origin,'/cache',{method:'PUT',body:JSON.stringify({quota_bytes:Number($('#cache-quota').value)*1024**3})});if(origin===spaceId){$('#cache-message').textContent='缓存上限已更新';refreshLocalCache()}}catch(error){if(origin===spaceId)$('#cache-message').textContent=error.message}
+  try{await stateAPI(origin,'/cache/settings',{method:'PUT',body:JSON.stringify({quota_bytes:Number($('#cache-quota').value)*1024**3})});if(origin===spaceId){$('#cache-message').textContent='缓存上限已更新';refreshLocalCache()}}catch(error){if(origin===spaceId)$('#cache-message').textContent=error.message}
  };
  $('#local-cache-list').onclick=async event=>{
   const button=event.target.closest('[data-cache-pin],[data-cache-delete],[data-cache-retry],[data-cache-cancel]');if(!button)return;
   const origin=spaceId;button.disabled=true;
   try{
-   if(button.dataset.cachePin)await stateAPI(origin,'/local-videos/'+encodeURIComponent(button.dataset.cachePin),{method:'PATCH',body:JSON.stringify({pinned:button.dataset.pinned!=='1'})});
-   else if(button.dataset.cacheDelete)await stateAPI(origin,'/local-videos/'+encodeURIComponent(button.dataset.cacheDelete),{method:'DELETE'});
+   if(button.dataset.cachePin)await stateAPI(origin,'/videos/'+encodeURIComponent(button.dataset.cachePin)+'/pin',{method:'PUT',body:JSON.stringify({pinned:button.dataset.pinned!=='1'})});
+   else if(button.dataset.cacheDelete)await stateAPI(origin,'/videos/'+encodeURIComponent(button.dataset.cacheDelete)+'/cache',{method:'DELETE'});
+   else if(button.dataset.cacheRetryJob)await stateAPI(origin,'/download-jobs/'+encodeURIComponent(button.dataset.cacheRetryJob)+'/retry',{method:'POST'});
    else if(button.dataset.cacheRetry)await stateAPI(origin,'/local-videos/'+encodeURIComponent(button.dataset.cacheRetry)+'/download',{method:'POST'});
    else await stateAPI(origin,'/download-jobs/'+button.dataset.cacheCancel+'/cancel',{method:'POST'});
    if(origin===spaceId)await refreshLocalCache();

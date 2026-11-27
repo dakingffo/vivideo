@@ -34,7 +34,7 @@ include = ["vivideo*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-vivideo = ["static/*.html", "static/*.css", "static/*.js"]
+"vivideo.p01_frontend" = ["static/*.html", "static/*.css", "static/*.js"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}

@@ -69,7 +69,7 @@ function HistorySidebar() {
 
 function Library() {
   return (<>
-<section id="library" className="page hidden"><div className="intro"><span className="eyebrow">YOUR KNOWLEDGE SHELF</span><h1>把好内容，留下来。</h1><p>收藏的推荐与个人笔记，慢慢组成你的学习资料库。</p></div><div id="library-grid" className="video-grid"><Slot name="library-grid" /></div><section id="local-library" className="local-library" aria-labelledby="local-library-title"><div className="section-heading"><div><h2 id="local-library-title">本地视频缓存</h2><p id="cache-summary">正在读取当前空间缓存…</p></div><button id="refresh-cache" className="text-button" type="button">刷新</button></div><form id="import-video-form" className="cache-import"><label className="sr-only" htmlFor="import-video-url">视频来源链接</label><input id="import-video-url" type="url" required maxLength="2000" placeholder="粘贴 Bilibili、YouTube 或 Vimeo 视频链接" /><button className="primary" type="submit">下载到当前空间</button></form><form id="cache-quota-form" className="cache-quota"><label htmlFor="cache-quota">缓存上限（GB）</label><input id="cache-quota" type="number" min="1" max="10000" step="1" /><button className="text-button" type="submit">保存</button><span id="cache-message" role="status"></span></form><div id="local-cache-list"><Slot name="local-cache-list" /></div></section></section>
+<section id="library" className="page hidden"><div className="intro"><span className="eyebrow">YOUR KNOWLEDGE SHELF</span><h1>把好内容，留下来。</h1><p>收藏的视频会保存于当前空间资料库，与缓存保留相互独立。</p></div><div id="library-grid" className="video-grid"><Slot name="library-grid" /></div><section id="local-library" className="local-library" aria-labelledby="local-library-title"><div className="section-heading"><div><h2 id="local-library-title">本地视频缓存</h2><p id="cache-summary">正在读取当前空间缓存…</p></div><button id="refresh-cache" className="text-button" type="button">刷新</button></div><form id="import-video-form" className="cache-import"><label className="sr-only" htmlFor="import-video-url">视频来源链接</label><input id="import-video-url" type="url" required maxLength="2000" placeholder="粘贴 Bilibili、YouTube 或 Vimeo 视频链接" /><button className="primary" type="submit">下载到当前空间</button></form><form id="cache-quota-form" className="cache-quota"><label htmlFor="cache-quota">缓存上限（GB）</label><input id="cache-quota" type="number" min="1" max="10000" step="1" /><button className="text-button" type="submit">保存</button><span id="cache-message" role="status"></span></form><div id="local-cache-list"><Slot name="local-cache-list" /></div></section></section>
   </>);
 }
 
@@ -152,7 +152,6 @@ export function App() {
         <Discovery />
         <Library />
         <Profile />
-        <footer>vivideo <span>少一点漫无目的，多一点有所收获。</span><small>课程原型 / V0.1</small></footer>
       </main>
     </div>
     <Dialogs />

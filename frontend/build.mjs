@@ -4,7 +4,7 @@ import {build, context} from 'esbuild';
 const license = await readFile(new URL('node_modules/react/LICENSE', import.meta.url), 'utf8');
 const options = {
   entryPoints: ['src/main.jsx'],
-  outfile: '../python/vivideo/static/ui.js',
+  outfile: '../python/vivideo/p01_frontend/static/ui.js',
   bundle: true,
   minify: true,
   jsx: 'automatic',

@@ -1,14 +1,15 @@
-"""Rebuild Markdown projections from authoritative SQLite records."""
-from . import storage
+"""从空间 SQLite 数据库重建 Markdown 记忆投影。"""
+import sys
+
+from .p05_preference import export_memories
+from .p09_data_access import SPACES
 
 
-def main():
-    for space in storage.SPACES:
-        storage.export_memories(space)
-        for session in storage.list_sessions(space):
-            storage.export_memories(space,session['id'])
-        print(f'{space}: Markdown 已同步')
+def main() -> None:
+    targets = sys.argv[1:] or list(SPACES)
+    for space in targets:
+        export_memories(space)
 
 
-if __name__=='__main__':
+if __name__ == '__main__':
     main()

@@ -1,6 +1,6 @@
 include README.md requirements.txt environment.yml docs/deployment.md docs/dev.md
-include docs/对话式视频推荐系统设计说明书-V1.3.docx
-recursive-include python/vivideo/static *.html *.css *.js
+include docs/对话式视频推荐系统设计说明书-V1.4.docx
+recursive-include python/vivideo/p01_frontend/static *.html *.css *.js
 recursive-include frontend/src *.jsx *.js
 include frontend/package.json frontend/package-lock.json frontend/build.mjs
 include scripts/benchmark_prompt_cache.py
