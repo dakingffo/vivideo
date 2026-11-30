@@ -1,0 +1,28 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+actor 用户 as U
+participant "API网关" as A
+participant "ConversationService" as C
+participant "PreferenceService" as P
+participant "UnitOfWork" as D
+U -> A : 提交长期偏好表达
+A -> C : process_turn(request)
+C -> P : propose_trait(context, text, evidence)
+P --> C : 提议差量（合并至changes，未持久化）
+C -> D : complete_request(context, changes)
+note right of D : 与回复同事务保存pending提议
+D --> C : 已保存回复及提议
+C --> A : 返回提议
+A --> U : 展示确认入口
+U -> A : 确认提议
+A -> P : confirm_trait(context, proposal_id,\naction, edited_text)
+P -> D : confirm_trait(context, proposal_id,\naction, edited_text)
+note right of D : 独立短事务\n偏好与提议状态一起提交
+D --> P : 已确认偏好；重复确认回放
+P --> A : 返回当前偏好
+A --> U : 更新偏好列表
+@enduml

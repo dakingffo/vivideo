@@ -1,0 +1,45 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title UC-11 维护长期偏好顺序图
+actor "用户" as U
+boundary "Preference\nUI" as PreferenceUI
+control "Preference\nController" as PreferenceController
+entity "Preference" as Preference
+
+U -> PreferenceUI : updatePreference
+PreferenceUI -> PreferenceController : updatePreference
+alt 输入与归属校验通过
+ PreferenceController -> Preference : applyChange
+ Preference --> PreferenceController : 原子保存结果
+ PreferenceController --> PreferenceUI : 更新结果
+else 无效输入或无权操作
+ PreferenceController --> PreferenceUI : 拒绝并说明
+end
+PreferenceUI --> U : 更新后偏好或重试提示
+note over PreferenceController,Preference : requestId逐层传递；旧推荐快照不改写。\n对话入口复用图3-34，不要求已有推荐轮次。
+@enduml

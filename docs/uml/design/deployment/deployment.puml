@@ -1,0 +1,36 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+top to bottom direction
+skinparam nodesep 20
+skinparam ranksep 25
+node "本地计算机" {
+ node "浏览器进程\nP01 前端交互" as B
+ node "网关进程\nP02 API网关\nP03 会话资源\nP05/P06/P07 资源入口\nP08 配置管理与探测" as W
+ node "对话工作进程\nP03 会话编排\nP04 候选与校验\nP08 模型调用" as C
+ node "MCP工具子进程\n业务工具入口\n接收快照，返回差量" as T
+ node "媒体工作进程\nP07 下载与媒体准备\nP04 延迟发布与周期扫描" as M
+ database "settings.db\n空间SQLite及媒体目录" as DB
+}
+cloud "外部模型API" as L
+cloud "视频来源平台" as V
+B --> W : HTTP / SSE
+W --> C : ZeroMQ：对话请求
+C --> T : MCP stdio
+C --> L : HTTPS：生成
+W --> L : HTTPS：连接探测
+M --> V : HTTPS：媒体获取
+W ..> DB
+C ..> DB
+T ..> DB
+M ..> DB
+note bottom of DB
+各后端进程独立加载P09，通过本进程连接访问文件。
+P02→P03会话资源、P07→P04发布均为进程内调用。
+持久任务表协调后台任务；网关发送SSE。
+end note
+@enduml

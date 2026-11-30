@@ -1,0 +1,26 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+participant "业务服务" as B
+participant "UnitOfWork" as D
+database "SQLite引擎\n当前空间文件" as S
+B -> D : complete_request(context, changes)
+D -> S : BEGIN IMMEDIATE
+D -> S : 校验session、generation、need_version
+alt 校验通过
+D -> S : 写消息、摘要、条件修订及偏好提议
+D -> S : 写recommendation_evidence / items
+D -> S : 激活条件匹配的预取计划
+D -> S : 更新requests.result及complete
+D -> S : COMMIT
+D --> B : 返回持久结果
+else 冲突或任一步失败
+D -> S : ROLLBACK
+D --> B : 409或存储错误
+end
+note over B,S : 模型和下载等待均在事务之外\n同一次组合写入共用连接
+@enduml

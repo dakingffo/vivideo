@@ -1,0 +1,21 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+hide empty description
+left to right direction
+state "处理中\npending" as P
+state "已完成\ncomplete" as C
+state "失败\nfailed" as F
+state "已取消\ncancelled" as X
+[*] --> P
+P --> C : 有效代次提交
+P --> F : 执行失败
+F -up-> P : 可重试／generation+1
+P --> X : 取消并撤销提交权
+F --> X : 用户放弃
+C --> [*]
+X --> [*]
+@enduml

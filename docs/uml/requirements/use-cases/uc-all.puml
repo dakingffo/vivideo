@@ -1,0 +1,108 @@
+@startuml
+' 精确的两列图形布局见同名SVG；此文件保存用例及参与关系。
+top to bottom direction
+
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 55
+skinparam dpi 180
+
+skinparam actor {
+    BorderColor #496070
+    FontColor #243E50
+    BackgroundColor white
+}
+skinparam usecase {
+    BorderColor #496070
+    FontColor #243E50
+    BackgroundColor white
+}
+skinparam rectangle {
+    BorderColor #496070
+    FontColor #243E50
+    BackgroundColor white
+}
+skinparam ArrowColor #496070
+
+actor "访客" as Guest
+actor "已登录用户" as UserLeft
+actor "维护人员" as Maintainer
+actor "外部LLM服务" as LLM
+actor "外部LLM服务" as LLMLower
+actor "已登录用户" as UserRight
+
+rectangle "对话式视频推荐系统" {
+    together {
+        usecase "UC-01\n注册账号" as U01
+        usecase "UC-02\n登录系统" as U02
+        usecase "UC-03\n退出系统" as U03
+        usecase "UC-04\n新建对话" as U04
+        usecase "UC-05\n查看历史对话" as U05
+        usecase "UC-06\n继续已有对话" as U06
+        usecase "UC-14\n导入与更新视频元数据" as U14
+    }
+    together {
+        usecase "UC-07\n对话获取视频推荐" as U07
+        usecase "UC-08\n补充与澄清需求" as U08
+        usecase "UC-09\n访问原视频" as U09
+        usecase "UC-10\n查看长期偏好" as U10
+        usecase "UC-11\n维护长期偏好" as U11
+        usecase "UC-12\n喜欢与取消喜欢" as U12
+        usecase "UC-13\n提交自然语言反馈" as U13
+    }
+
+    ' 隐藏线仅用于布局，不表示业务关系
+    U01 -[hidden]down- U02
+    U02 -[hidden]down- U03
+    U03 -[hidden]down- U04
+    U04 -[hidden]down- U05
+    U05 -[hidden]down- U06
+    U06 -[hidden]down- U14
+    U07 -[hidden]down- U08
+    U08 -[hidden]down- U09
+    U09 -[hidden]down- U10
+    U10 -[hidden]down- U11
+    U11 -[hidden]down- U12
+    U12 -[hidden]down- U13
+    U01 -[hidden]right- U07
+
+    U08 .up.> U07 : <<extend>>\n[关键条件缺失或冲突]
+}
+
+Guest -right- U01
+Guest -right- U02
+UserLeft -right- U03
+UserLeft -right- U04
+UserLeft -right- U05
+UserLeft -right- U06
+Maintainer -right- U14
+
+U07 -right- UserRight
+U08 -right- UserRight
+U09 -right- UserRight
+U10 -right- UserRight
+U11 -right- UserRight
+U12 -right- UserRight
+U13 -right- UserRight
+
+U07 -right- LLM
+U08 -right- LLM
+U11 -right- LLMLower
+U13 -right- LLMLower
+
+Guest -[hidden]right-> U01
+UserLeft -[hidden]right-> U04
+Maintainer -[hidden]right-> U14
+U07 -[hidden]right-> LLM
+U12 -[hidden]right-> UserRight
+
+legend bottom
+同名参与者表示同一角色。
+UC-11仅在对话表达入口使用LLM，手动维护不调用模型。
+实线表示参与关系，不表示执行顺序或数据流向。
+endlegend
+@enduml

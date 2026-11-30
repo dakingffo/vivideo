@@ -1,0 +1,45 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+start
+partition P07媒体管理 {
+ :校验来源URL，按空间去重
+短事务创建视频与任务;
+ :媒体进程领取任务和租约
+事务外下载、校验并续租;
+ if (文件合法且仍持有租约?) then (是)
+  :发布文件
+短事务提交ready与succeeded;
+ else (否)
+  :记录失败或放弃失效代次
+按任务规则重试;
+  stop
+ endif
+}
+partition P04延迟发布 {
+ :同一媒体进程调用publish_ready
+按视频或按空间扫描待发布条目;
+ note right
+ 启动及每5秒补查；每批最多100条。
+ 覆盖媒体先ready、计划后active。
+ end note
+}
+partition P09数据访问 {
+ :逐请求调用publish_pending
+短事务重读并复核发布条件;
+ if (有满足全部发布条件的条目?) then (是)
+  :按预留rank幂等补齐
+同事务消费待发布记录;
+ else (否)
+  :draft或未就绪继续等待
+失效项不发布；存储错误回滚;
+ endif
+}
+:P02检测已提交变化并发送SSE;
+:P01重读媒体与会话详情;
+stop
+@enduml

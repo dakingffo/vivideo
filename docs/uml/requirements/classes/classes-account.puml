@@ -1,0 +1,88 @@
+@startuml
+hide members
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title 账号与个人数据分析类图
+class AccountUI <<boundary>> {
+ +register(username,password,confirmation)
+ +login(username,password)
+ +logout()
+}
+class AccountController <<control>> {
+ +register(username,password,confirmation)
+ +login(username,password)
+ +logout(token)
+}
+class User <<entity>> {
+ +findByName(username)
+ +create(username,passwordHash)
+}
+class LoginSession <<entity>> {
+ +issue(userId)
+ +revoke(token)
+}
+class PreferenceUI <<boundary>> {
+ +getProfile()
+ +updatePreference(change,requestId)
+}
+class PreferenceController <<control>> {
+ +getProfile(userId)
+ +updatePreference(userId,change,requestId)
+}
+class Preference <<entity>> {
+ +listOwned(userId)
+ +applyChange(userId,change,requestId)
+}
+class HistoryUI <<boundary>> {
+ +listHistory()
+ +viewHistory(sessionId)
+ +continueConversation(sessionId)
+}
+class HistoryController <<control>> {
+ +listHistory(userId)
+ +viewHistory(userId,sessionId)
+ +continueConversation(userId,sessionId)
+}
+class Conversation <<entity>> {
+ +create(userId)
+ +loadOwned(userId,sessionId)
+ +appendMessage(sessionId,role,text,requestId)
+ +saveDemand(sessionId,demand)
+ +listOwned(userId)
+ +readHistory(userId,sessionId)
+}
+AccountUI ..> AccountController
+AccountController ..> User
+AccountController ..> LoginSession
+PreferenceUI ..> PreferenceController
+PreferenceController ..> Preference
+HistoryUI ..> HistoryController
+HistoryController ..> Conversation
+User "1" -- "0..*" Conversation : 拥有
+User "1" -- "0..*" Preference : 维护
+User "1" -- "0..*" LoginSession : 登录
+@enduml

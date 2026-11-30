@@ -1,0 +1,40 @@
+@startuml
+left to right direction
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+
+actor "已登录用户" as User
+actor "外部LLM服务" as LLM
+rectangle "对话式视频推荐系统" as Subject {
+usecase "<size:13>UC-10</size>\n查看长期偏好" as U10
+usecase "<size:13>UC-11</size>\n维护长期偏好" as U11
+}
+User -- U10
+User -- U11
+U11 -- LLM
+note bottom of U11 : 对话表达复用消息解析；手动维护不调用模型。
+@enduml

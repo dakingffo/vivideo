@@ -1,0 +1,66 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+start
+:按主题匹配、硬条件及可用状态检索;
+if (检索服务正常？) then (是)
+else (否)
+ :提示服务故障，不作为零匹配;
+ stop
+endif
+if (有有效候选？) then (是)
+ :按匹配来源分组并稳定截取，最多20条;
+else (否)
+ :说明无匹配，等待用户调整条件;
+ stop
+endif
+:读取最新长期偏好和本会话反馈摘要;
+:LLM选择、确定顺序并生成理由;
+:校验结构、候选归属、重复项及硬条件;
+if (存在有效条目？) then (是)
+ :原子保存推荐、条目与生成依据快照;
+else (否)
+ :预算内有限重试；仍失败不生成成功轮次;
+ stop
+endif
+if (保存成功？) then (是)
+ :按有效条数和原有相对顺序展示；少于期望数
+量时明确说明;
+else (否)
+ :提示保存失败，保留旧成功轮次;
+ stop
+endif
+if (用户访问原视频 UC-09？) then (是)
+ fork
+  :浏览器独立打开已有合法原链接;
+ fork again
+  :校验条目归属，按事件标识记录点击;
+  :记录失败单独提示，不阻断跳转;
+ end fork
+endif
+stop
+@enduml

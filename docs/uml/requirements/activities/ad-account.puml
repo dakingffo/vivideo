@@ -1,0 +1,65 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+start
+:选择账号操作;
+if (注册 UC-01？) then (是)
+ :填写账号、密码和
+确认密码;
+ :检查格式、长度、密
+码组成及账号唯一性;
+ if (注册信息及两次密码有效？) then (是)
+  :安全保存密码验证
+信息并创建账号;
+ else (否)
+  :指出缺失、不一致
+或账号占用;
+  stop
+ endif
+elseif (登录 UC-02？) then (是)
+ :提交账号与密码;
+ if (身份验证通过？) then (是)
+  :建立登录会话，交
+付本人访问凭据;
+ else (否)
+  :统一提示账号或密
+码错误;
+  stop
+ endif
+else (退出 UC-03)
+ :提交本次登录凭据;
+ :使本次凭据失效;
+endif
+if (状态保存成功？) then (是)
+ :显示成功结果和相
+应入口;
+else (否)
+ :说明未完成，保留
+可恢复内容;
+endif
+stop
+@enduml

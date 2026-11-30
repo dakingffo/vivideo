@@ -1,0 +1,66 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+title UC-07 对话获取视频推荐及统一消息分流
+actor 用户 as U
+boundary "Recommendation\nUI" as RecommendationUI
+control "Recommendation\nController" as RecommendationController
+entity Conversation
+boundary LLMGateway
+U -> RecommendationUI : sendMessage
+RecommendationUI -> RecommendationController : handleMessage
+RecommendationController -> Conversation : loadOwned
+Conversation --> RecommendationController : 本人条件、消息及可选推荐上下文
+RecommendationController -> Conversation : appendMessage
+RecommendationController -> LLMGateway : parseMessage
+LLMGateway --> RecommendationController : 意图、本次需求、长期偏好及指代
+alt 解析成功且不是已有推荐反馈
+ opt 包含明确长期偏好
+  ref over RecommendationController,LLMGateway : 调用UC-11保存偏好及来源，见图3-34
+ end
+ alt 无偏好待保存或偏好保存成功，且有推荐请求
+  alt 推荐条件明确
+   RecommendationController -> RecommendationController : recommend
+   RecommendationController -> Conversation : saveDemand
+   alt 条件保存成功
+    ref over RecommendationController,LLMGateway : 候选检索与选择，见图3-27
+    RecommendationController --> RecommendationUI : 推荐或明确失败状态
+   else 条件保存失败
+    RecommendationController --> RecommendationUI : 不生成推荐，条件未生效
+   end
+  else 关键条件缺失或冲突
+   RecommendationController --> RecommendationUI : 提出必要问题，进入UC-08
+  end
+ else 仅偏好表达或偏好保存失败
+  RecommendationController --> RecommendationUI : 保存确认、必要追问或失败说明，不生成推荐
+ end
+else 属于已有推荐的反馈
+ ref over RecommendationController,LLMGateway : 转UC-13，复用原文和解析结果，见图3-33
+else 解析失败
+ RecommendationController --> RecommendationUI : 保留原文和原条件，允许重试
+end
+note over RecommendationUI,RecommendationController : requestId由客户端生成并逐层传递，重试复用。
+@enduml

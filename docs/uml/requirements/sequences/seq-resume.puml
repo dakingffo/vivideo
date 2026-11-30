@@ -1,0 +1,46 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title UC-06 继续已有对话
+actor 用户 as U
+boundary HistoryUI
+control HistoryController
+entity Conversation
+U -> HistoryUI : continueConversation
+HistoryUI -> HistoryController : continueConversation
+HistoryController -> Conversation : loadOwned
+Conversation --> HistoryController : 本人对话、当前条件与待澄清状态
+alt 有权访问且记录可用
+ HistoryController --> HistoryUI : 恢复上下文与输入能力
+ HistoryUI --> U : 显示原对话，未发起推荐
+ opt 用户随后提交新消息
+  note over U,Conversation : 按消息意图执行UC-07、UC-08、UC-11或UC-13；页面恢复本身不调用模型。
+ end
+else 无权访问或读取失败
+ HistoryController --> HistoryUI : 拒绝或提示重试
+end
+@enduml

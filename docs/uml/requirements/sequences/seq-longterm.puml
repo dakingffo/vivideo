@@ -1,0 +1,43 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+title UC-11 对话表达长期偏好子交互
+control "Recommendation\nController" as RecommendationController
+control "Preference\nController" as PreferenceController
+entity Preference
+alt 长期作用域与修改内容明确
+ RecommendationController -> PreferenceController : updatePreference
+ PreferenceController -> Preference : applyChange
+ Preference --> PreferenceController : 原子保存结果与来源
+ PreferenceController --> RecommendationController : 已保存或明确失败
+else 作用域含糊
+ note over RecommendationController,PreferenceController : 返回必要追问，确认前不保存，不生成推荐。
+end
+note over RecommendationController,Preference
+不要求recId，不创建推荐反馈；来源关联原消息。
+同条消息含本次需求时，仅在所需保存成功后继续推荐。
+end note
+@enduml

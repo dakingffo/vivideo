@@ -1,0 +1,48 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+start
+:维护人员提交文件 UC-14;
+if (有环境权限且格式可识别？) then (是)
+ :按表4-5校验必填、可选、默认值及原始链接;
+else (否)
+ :拒绝文件并说明原因;
+ stop
+endif
+:分离有效行与错误行
+同文件重复标识只接收首个有效行;
+:有效行按videoId新增或更新；不修改历史推
+荐快照;
+if (数据库保存成功？) then (是)
+ :保存批次结果，输出新增、更新、失败明细;
+ :允许修正错误行后重试;
+else (否)
+ :回滚未完成写入，记录失败批次；重试不重复
+新增相同videoId;
+endif
+stop
+@enduml

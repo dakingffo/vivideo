@@ -1,0 +1,54 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title UC-01 注册账号
+actor 用户 as U
+boundary AccountUI
+control AccountController
+entity User
+U -> AccountUI : register
+AccountUI -> AccountController : register
+alt 字段格式、长度和组成有效且密码一致
+ AccountController -> User : findByName
+ User --> AccountController : 已有账号或空值
+ alt 账号未占用
+  AccountController -> User : create
+  alt 保存成功
+   User --> AccountController : userId
+   AccountController --> AccountUI : 注册成功
+  else 保存失败
+   User --> AccountController : 保存失败
+   AccountController --> AccountUI : 不创建半成品账号，提示重试
+  end
+ else 账号已存在
+  AccountController --> AccountUI : 提示修改账号
+ end
+else 字段无效
+ AccountController --> AccountUI : 指出缺失或密码不一致
+end
+AccountUI --> U : 注册结果
+@enduml

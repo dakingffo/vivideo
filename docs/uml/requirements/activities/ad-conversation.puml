@@ -1,0 +1,60 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+start
+:选择会话操作;
+if (新建对话 UC-04？) then (是)
+ :创建本人独立会话；临时条件置空;
+ if (创建成功？) then (是)
+  :显示新对话输入区，保留长期偏好;
+ else (否)
+  :保留原对话，提示重试;
+ endif
+ stop
+else (否)
+ :查询本人历史列表 UC-05;
+endif
+if (列表为空？) then (是)
+ :显示空状态和新建入口;
+ stop
+endif
+:选择对话并检查归属;
+if (有权访问且读取成功？) then (是)
+ :展示消息、推荐和当时的条件快照;
+else (否)
+ :区分无权访问与读取故障;
+ stop
+endif
+if (继续已有对话 UC-06？) then (是)
+ :恢复当前需求、待澄清状态和输入能力;
+ if (用户提交新消息？) then (是)
+  :新消息按意图进入AD-03A
+可转UC-11偏好维护；仅恢复不调用模型;
+ endif
+endif
+stop
+@enduml

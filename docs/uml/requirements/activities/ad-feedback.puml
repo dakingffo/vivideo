@@ -1,0 +1,67 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+start
+:选择喜欢操作或在统一输入框表达反馈;
+if (喜欢状态 UC-12？) then (是)
+ :检查条目归属；按用户、会话、视频保存目标
+喜欢状态，重复不累计;
+ if (保存成功？) then (是)
+  :同步同会话中该视频的所有标记；取消后不再
+作为正向证据;
+ else (否)
+  :恢复原标记并提示;
+ endif
+ stop
+endif
+:保存原文并解析意图和指代 UC-13；来自
+AD-03时复用本次结果;
+if (解析成功且指代明确？) then (是)
+else (否)
+ :含义不明则追问；故障则提示重试；原条件和
+长期偏好不变;
+ stop
+endif
+:保存反馈及关联对象;
+if (包含本会话调整？) then (是)
+ :保存明确调整，保留其他条件;
+endif
+if (明确跨会话表达且作用域已确认？) then (是)
+ :调用UC-11 / AD-04保存偏好及消息来源;
+endif
+if (所需保存均成功？) then (是)
+ if (明确要求重新推荐？) then (是)
+  :复用条件进入AD-03C，生成新轮次;
+ else (否)
+  :确认已生效内容，不替换当前列表;
+ endif
+else (否)
+ :分别说明已保存与未生效部分；不继续推荐，
+按原请求标识重试;
+endif
+stop
+@enduml

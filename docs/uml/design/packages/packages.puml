@@ -1,0 +1,39 @@
+@startdot
+digraph Packages {
+ graph [rankdir=TB, pack=true, packmode="array_u1", bgcolor="white", pad=0.25, nodesep=0.32, ranksep=0.7, dpi=72, fontname="Microsoft YaHei", fontsize=13, labelloc=b, label="同一编号表示同一个软件包；三个视图区共同构成完整依赖关系。\n虚线箭头由调用方指向被依赖包；视图区不表示运行进程。"];
+ node [shape=tab, style=filled, fillcolor="#F7F7F7", color="#333333", fontname="Microsoft YaHei", fontsize=14, margin="0.22,0.14", width=1.5];
+ edge [style=dashed, color="#555555", arrowhead=open, arrowsize=0.8, fontname="Microsoft YaHei", fontsize=12];
+ subgraph cluster_a {
+ graph [sortv=1];
+  label="01  接入调用"; labelloc=t; labeljust=l; fontsize=19; color="#999999"; margin=22;
+  A_UI [label="P01\n前端交互"]; A_API [label="P02\nAPI网关"];
+  A_C [label="P03\n会话编排"]; A_P [label="P05\n偏好管理"]; A_F [label="P06\n反馈管理"]; A_M [label="P07\n媒体管理"];
+  {rank=same; A_C; A_P; A_F; A_M;}
+  A_UI -> A_API [label="HTTP / SSE"];
+  A_API -> A_C [label="对话：ZeroMQ\n会话资源：进程内"]; A_API -> A_P; A_API -> A_F; A_API -> A_M;
+  A_M -> A_F -> A_P -> A_C [style=invis];
+ }
+ subgraph cluster_b {
+ graph [sortv=2];
+  label="02  业务协作"; labelloc=t; labeljust=l; fontsize=19; color="#999999"; margin=22;
+  B_C [label="P03\n会话编排"]; B_P [label="P05\n偏好管理"]; B_R [label="P04\n推荐处理"]; B_F [label="P06\n反馈管理"]; B_M [label="P07\n媒体管理"];
+  {rank=same; B_P; B_R; B_F;}
+  B_C -> B_P; B_C -> B_R; B_C -> B_F; B_R -> B_M [label="媒体资料"]; B_M -> B_R [label="就绪后发布", constraint=false];
+  B_F -> B_R -> B_P [style=invis];
+ }
+ subgraph cluster_c {
+ graph [sortv=3];
+  label="03  公共支撑依赖"; labelloc=t; labeljust=l; fontsize=19; color="#999999"; margin=22;
+  S_API [label="P02\nAPI网关"]; S_C [label="P03\n会话编排"]; S_R [label="P04\n推荐处理"]; S_P [label="P05\n偏好管理"]; S_F [label="P06\n反馈管理"]; S_M [label="P07\n媒体管理"];
+  S_L [label="P08\n模型适配"]; S_D [label="P09\n数据访问"];
+  {rank=same; S_API; S_C; S_R; S_P; S_F; S_M;}
+  {rank=same; S_L; S_D;}
+  S_API -> S_L [label="配置与探测"]; S_C -> S_L;
+  S_L -> S_D [label="配置持久化"]; S_API -> S_D [label="资源查询与事务入口"]; S_C -> S_D; S_R -> S_D; S_P -> S_D; S_F -> S_D; S_M -> S_D;
+  S_M -> S_F -> S_P -> S_R -> S_C -> S_API [style=invis];
+  
+ }
+
+
+}
+@enddot

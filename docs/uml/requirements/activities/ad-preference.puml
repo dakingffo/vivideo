@@ -1,0 +1,76 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+start
+:选择偏好页面或统一对话入口;
+if (来自统一消息分流？) then (是)
+ :接收已解析的长期偏好和消息来源 UC-11
+无推荐轮次也可进入，不重复解析;
+ if (长期作用域明确？) then (是)
+ else (否)
+  :询问长期或仅本次，确认前不保存;
+  stop
+ endif
+else (偏好页面)
+ :读取本人偏好与来源 UC-10;
+ if (读取成功？) then (是)
+  :显示偏好或正常空状态;
+ else (否)
+  :提示读取失败;
+  stop
+ endif
+ if (维护偏好 UC-11？) then (是)
+ else (否)
+  stop
+ endif
+ switch (操作)
+ case (新增)
+  :填写偏好，记录手动维护来源;
+ case (修改)
+  :选择本人项目，修改内容;
+ case (删除)
+  :请求删除确认;
+  if (确认删除？) then (是)
+  else (取消)
+   :保留原项;
+   stop
+  endif
+ endswitch
+endif
+:校验内容、作用域、归属和requestId;
+if (校验通过？) then (是)
+ :原子保存偏好及来源变更;
+ if (保存成功？) then (是)
+  :返回保存确认，后续推荐读取新偏好
+同条消息含推荐请求则返回AD-03A继续;
+ else (否)
+  :保留原值，说明未保存，不继续推荐;
+ endif
+else (否)
+ :拒绝无效或越权修改;
+endif
+stop
+@enduml

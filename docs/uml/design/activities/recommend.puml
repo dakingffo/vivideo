@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+start
+:读取当前条件
+按个性化开关加载偏好与反馈;
+:查询当前空间候选
+过滤硬条件和本次作用域不感兴趣项;
+:稳定截取至多20条候选;
+if (有候选?) then (是)
+ :模型选择至多3个ID及理由;
+ :校验输出结构、归属和硬条件;
+ if (结构可解析?) then (是)
+  :剔除重复、越界及违规条目
+保留合法条目相对顺序;
+  if (存在有效条目?) then (是)
+   :核对回复与保留条目一致
+冻结事实及原始顺序;
+   :随有效请求统一提交
+未就绪条目暂存待发布;
+  else (否)
+   :非空推荐全部非法：校验失败;
+  endif
+ else (否)
+  :返回格式错误;
+ endif
+else (否)
+ :正常无结果说明或媒体准备状态
+不视为非法模型输出;
+endif
+stop
+note right
+关键条件含糊时先澄清，允许无推荐回复。
+延迟发布仅补齐已选条目，不重新选择。
+end note
+@enduml

@@ -1,0 +1,57 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+left to right direction
+class ConversationService {
+
+ +process_turn(request)
+ +build_context(context, personalized)
+
+}
+class RecommendationService {
+
+ +publish_ready(space_id, video_id, limit)
+ +query_videos(context, query, conditions, limit)
+ +validate_items(context, items, candidates, conditions, blocked_ids)
+
+}
+class ModelGateway {
+
+ +complete(config, messages, tools, timeout)
+ +probe(config)
+
+}
+class UnitOfWork {
+
+ +publish_pending(space_id, request_id, video_id)
+ +claim_request(request)
+ +complete_request(context, changes)
+ +read_snapshot(context)
+ +confirm_trait(context, proposal_id, action, edited_text)
+
+}
+class PreferenceService {
+
+ +propose_trait(context, text, evidence)
+ +confirm_trait(context, proposal_id, action, edited_text)
+ +edit_trait(context, trait_id, text, expected_text)
+
+}
+class FeedbackService {
+
+ +set_feedback(context, video_id, kind)
+ +record_watch(context, event)
+
+}
+ConversationService --> RecommendationService
+ConversationService --> ModelGateway
+ConversationService --> UnitOfWork
+ConversationService --> PreferenceService
+ConversationService --> FeedbackService
+RecommendationService --> UnitOfWork
+PreferenceService --> UnitOfWork
+@enduml

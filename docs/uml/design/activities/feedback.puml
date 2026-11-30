@@ -1,0 +1,25 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+start
+:接收当前用户表达;
+if (明确视频反馈?) then (是)
+ :更新当前反馈并记录事件;
+elseif (明确长期表达?) then (是)
+ :暂存附原话证据的偏好提议;
+ :随有效回复提交为pending;
+ if (用户确认?) then (是)
+  :同事务保存偏好与提议确认状态;
+ else (否)
+  :保持待确认或忽略状态;
+ endif
+else (当前需求)
+ :仅合并本轮明确条件；保留未提及条件;
+endif
+:仅明确请求新推荐时进入新推荐流程;
+stop
+@enduml

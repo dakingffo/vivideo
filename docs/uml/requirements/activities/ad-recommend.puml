@@ -1,0 +1,73 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+start
+:统一输入框提交消息
+UC-07 / UC-08 / UC-11 / UC-13;
+:鉴权、校验长度和requestId
+同一对话串行处理;
+if (原文保存成功？) then (是)
+ :读取本会话上下文，统一解析消息;
+else (否)
+ :保留输入，提示尚未提交;
+ stop
+endif
+if (解析成功？) then (是)
+else (否)
+ :预算内有限重试；仍失败保留原条件;
+ stop
+endif
+if (属于已有推荐的反馈？) then (是)
+ :转入AD-05，复用原文和解析结果;
+ stop
+endif
+if (包含明确长期偏好？) then (是)
+ :调用UC-11 / AD-04，保存偏好及消息来源
+不创建反馈记录，不要求recId;
+ if (偏好保存成功？) then (是)
+ else (否)
+  :说明未保存，不继续生成推荐;
+  stop
+ endif
+endif
+if (包含本次视频需求或明确重荐？) then (是)
+else (否)
+ :确认已保存偏好；含义或作用域不明则追问
+不产生推荐轮次;
+ stop
+endif
+if (存在关键缺失或冲突？) then (是)
+ :进入AD-03B澄清，明确后衔接AD-03C;
+ stop
+endif
+:保存当前需求及版本;
+if (保存成功？) then (是)
+ :进入AD-03C候选检索与推荐;
+else (否)
+ :说明条件未保存，不生成推荐;
+endif
+stop
+@enduml

@@ -1,0 +1,47 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title UC-02 登录系统顺序图
+actor "用户" as U
+boundary "Account\nUI" as AccountUI
+control "Account\nController" as AccountController
+entity "User" as User
+entity "Login\nSession" as LoginSession
+
+U -> AccountUI : login
+AccountUI -> AccountController : login
+AccountController -> User : findByName
+User --> AccountController : 账号验证信息
+alt 账号密码验证通过
+ AccountController -> LoginSession : issue
+ LoginSession --> AccountController : token
+ AccountController --> AccountUI : 登录成功
+else 验证失败
+ AccountController --> AccountUI : 账号或密码错误
+end
+AccountUI --> U : 登录结果
+@enduml

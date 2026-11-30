@@ -1,0 +1,45 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+start
+:校验空间、会话未删除及输入;
+if (同键已有请求且原始参数不一致?) then (是)
+ :返回409：同键异参;
+ stop
+elseif (同键同参且已complete?) then (是)
+ :回放首次成功结果
+不检查当前条件版本;
+ stop
+elseif (同键未完成且不可领取?) then (是)
+ :返回409：处理中、已取消
+或不可重试失败;
+ stop
+else (新请求或可重试)
+ :短事务复核同键参数和状态
+检查其他活跃请求及当前条件版本;
+endif
+if (允许领取?) then (是)
+ :领取generation
+首次保存不可变请求参数;
+else (否)
+ :返回409或已完成的同参结果;
+ stop
+endif
+:事务外构建上下文与模型工具循环;
+if (输出及业务校验通过?) then (是)
+ :短事务复核代次、版本、会话与取消标记;
+ if (仍持有提交权?) then (是)
+  :原子保存回复、条件与推荐依据;
+ else (否)
+  :丢弃迟到结果;
+ endif
+else (否)
+ :仅当前有效代次标记failed
+保留旧历史;
+endif
+stop
+@enduml

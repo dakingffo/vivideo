@@ -1,0 +1,61 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title 候选检索与LLM选择子交互
+control RecommendationController
+entity Video
+entity Preference
+entity Feedback
+entity Visit
+boundary LLMGateway
+entity Recommendation
+RecommendationController -> Video : findCandidates
+Video --> RecommendationController : 候选、分组与截取依据
+alt 检索成功且候选非空
+ RecommendationController -> Preference : listOwned
+ Preference --> RecommendationController : 最新长期偏好及版本
+ RecommendationController -> Feedback : listContext
+ Feedback --> RecommendationController : 当前喜欢状态与有效文字反馈
+ RecommendationController -> Visit : listContext
+ Visit --> RecommendationController : 本会话访问证据摘要
+ RecommendationController -> LLMGateway : selectVideos
+ LLMGateway --> RecommendationController : 有序标识与理由或失败
+ RecommendationController -> RecommendationController : validateSelection
+ alt 存在有效条目
+  RecommendationController -> Recommendation : saveBatch
+  alt 原子保存成功
+   Recommendation --> RecommendationController : recId与已保存结果
+  else 保存失败
+   Recommendation --> RecommendationController : 失败，不产生成功轮次
+  end
+ else 调用或校验失败
+  note over RecommendationController,Recommendation : 总预算内有限重试，仍失败则明确返回；不覆盖旧成功轮次，不启用独立评分回退。
+ end
+else 无候选或检索故障
+ note over RecommendationController,Video : 分别返回条件调整提示或服务故障。
+end
+@enduml

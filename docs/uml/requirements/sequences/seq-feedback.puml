@@ -1,0 +1,62 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title UC-13 提交自然语言反馈
+actor 用户 as U
+boundary "Recommendation\nUI" as RecommendationUI
+control "Recommendation\nController" as RecommendationController
+entity Conversation
+boundary LLMGateway
+entity Feedback
+U -> RecommendationUI : sendMessage
+RecommendationUI -> RecommendationController : handleMessage
+RecommendationController -> Conversation : loadOwned
+Conversation --> RecommendationController : 本人条件、消息及当前推荐
+RecommendationController -> Conversation : appendMessage
+RecommendationController -> LLMGateway : parseMessage
+LLMGateway --> RecommendationController : 意图、调整、指代或澄清结果
+
+RecommendationController -> RecommendationController : submitFeedback
+RecommendationController -> Feedback : saveText
+alt 意图及指代明确
+ opt 存在会话调整
+  RecommendationController -> Conversation : saveDemand
+  Conversation --> RecommendationController : 保存结果
+ end
+ ref over RecommendationController,LLMGateway : 调用UC-11保存长期偏好，见图3-34
+ alt 所需保存均成功
+  opt 明确要求重新推荐
+   ref over RecommendationController,LLMGateway : 复用已解析条件执行图3-27
+  end
+  RecommendationController --> RecommendationUI : 确认已生效内容或新轮次
+ else 部分保存失败
+  RecommendationController --> RecommendationUI : 分别说明已保存与未生效部分，不继续推荐
+ end
+else 含义不明或解析失败
+ RecommendationController --> RecommendationUI : 追问或重试提示，原条件不变
+end
+@enduml

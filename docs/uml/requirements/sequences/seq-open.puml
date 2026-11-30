@@ -1,0 +1,48 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title UC-09 访问原视频顺序图
+actor "用户" as U
+boundary "Recommendation\nUI" as RecommendationUI
+control "Recommendation\nController" as RecommendationController
+entity "Recommendation" as Recommendation
+entity "Visit" as Visit
+
+U -> RecommendationUI : openVideo
+RecommendationUI -> RecommendationController : visitVideo
+RecommendationController -> Recommendation : loadOwned
+Recommendation --> RecommendationController : 归属与条目
+alt 归属合法
+ RecommendationController -> Visit : create
+ Visit --> RecommendationController : 记录状态
+ RecommendationController --> RecommendationUI : 记录成功或失败
+else 无权访问
+ RecommendationController --> RecommendationUI : 拒绝记录
+end
+note over U,RecommendationUI : 浏览器按已展示的合法原链接独立跳转；记录失败不阻断跳转。
+note over RecommendationUI,Visit : 每次真实点击生成新requestId；网络重试沿用，逐层传递。
+@enduml

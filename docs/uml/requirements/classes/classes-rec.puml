@@ -1,0 +1,95 @@
+@startuml
+hide members
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title 对话推荐与反馈分析类图
+class RecommendationUI <<boundary>> {
+ +createConversation()
+ +sendMessage(sessionId,text,requestId)
+  +setLike(recId,videoId,liked)
+ +openVideo(recId,videoId,requestId)
+}
+class RecommendationController <<control>> {
+ +createConversation(userId)
+ +handleMessage(userId,sessionId,text,requestId)
+ +recommend(userId,sessionId,analysis,requestId)
+ +submitFeedback(userId,sessionId,recId,analysis,requestId)
+ +setLike(userId,recId,videoId,liked)
+ +visitVideo(userId,recId,videoId,requestId)
+ +validateSelection(result,candidates,demand)
+}
+class LLMGateway <<boundary>> {
+ +parseMessage(text,demand,context,items)
+ +selectVideos(demand,profile,feedback,candidates,limit)
+}
+class Conversation <<entity>> {
+ +create(userId)
+ +loadOwned(userId,sessionId)
+ +appendMessage(sessionId,role,text,requestId)
+ +saveDemand(sessionId,demand)
+ +listOwned(userId)
+ +readHistory(userId,sessionId)
+}
+class PreferenceController <<control>> {
+ +updatePreference(userId,change,requestId)
+}
+class Preference <<entity>> {
+ +listOwned(userId)
+ +applyChange(userId,change,requestId)
+}
+class Video <<entity>> {
+ +findCandidates(demand,limit)
+ +loadByIds(videoIds)
+}
+class Recommendation <<entity>> {
+ +saveBatch(userId,sessionId,basis,items,requestId)
+ +loadOwned(userId,recId)
+}
+class Feedback <<entity>> {
+ +upsertLike(userId,recId,videoId,liked)
+ +saveText(userId,sessionId,recId,text,adjustment)
++listContext(userId,sessionId) : Record
+}
+class Visit <<entity>> {
+ +create(userId,recId,videoId,requestId)
++listContext(userId,sessionId) : Record
+}
+RecommendationUI ..> RecommendationController
+RecommendationController ..> LLMGateway
+RecommendationController ..> Conversation
+RecommendationController ..> Preference
+RecommendationController ..> PreferenceController
+PreferenceController ..> Preference
+RecommendationController ..> Video
+RecommendationController ..> Recommendation
+RecommendationController ..> Feedback
+RecommendationController ..> Visit
+Conversation "1" -- "0..*" Recommendation : 推荐轮次
+Recommendation "1" -- "0..*" Feedback : 反馈
+Recommendation "1" -- "0..*" Visit : 访问
+Recommendation "0..*" -- "1..*" Video : 条目引用
+@enduml

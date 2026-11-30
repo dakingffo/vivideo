@@ -1,0 +1,42 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam dpi 180
+skinparam ArrowColor #405463
+skinparam ArrowThickness 1.15
+skinparam activityBackgroundColor white
+skinparam activityBorderColor #34576C
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor #34576C
+skinparam activityStartColor #263F50
+skinparam activityEndColor #263F50
+skinparam roundcorner 8
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 180
+skinparam ParticipantPadding 18
+skinparam BoxPadding 8
+skinparam classBackgroundColor white
+skinparam classBorderColor #34576C
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #34576C
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #34576C
+
+title 系统接口关系图
+component "浏览器界面\nReact" as UI
+component "后端服务\nFastAPI" as API
+database "PostgreSQL" as DB
+component "元数据导入工具" as Import
+component "运行日志" as Log
+cloud "外部LLM服务" as LLM
+cloud "B站原视频页面" as Bili
+UI <--> API : IF-01 业务交互
+API <--> DB : IF-02 数据访问
+API <--> LLM : IF-03 模型调用
+Import --> API : IF-04 受控元数据导入
+UI --> Bili : IF-05 原始外链
+API --> Log : IF-06 运行记录
+@enduml

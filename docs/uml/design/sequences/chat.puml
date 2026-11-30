@@ -1,0 +1,38 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+skinparam backgroundColor white
+actor 用户 as U
+participant "API网关" as A
+participant "C\nConversationService" as C
+participant "ModelGateway" as L
+participant "R\nRecommendationService" as R
+participant "UnitOfWork" as D
+U -> A : 提交消息与request_id
+A -> C : process_turn(request)
+C -> D : claim_request(request)
+D --> C : generation / need_version
+C -> C : build_context(context,\npersonalized)
+note over C,R
+业务服务为逻辑参与者；跨进程工具调用经MCP封装
+每次传context及snapshot，ToolResult差量由C校验合并
+end note
+loop 有界模型工具循环
+C -> L : complete(config, messages,\ntools, timeout)
+L --> C : 工具调用或回复
+opt 查询候选
+C -> R : query_videos(context, query,\nconditions, limit)
+R --> C : 最多20条候选
+end
+end
+C -> R : validate_items(context, items, candidates,\nconditions, blocked_ids)
+R --> C : 合法条目或错误
+C -> D : complete_request(context, changes)
+note right of D : 复核版本和代次\n短事务原子提交
+D --> C : 已保存结果
+C --> A : 回复及准备状态
+A --> U : 展示回复
+@enduml

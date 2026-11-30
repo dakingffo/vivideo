@@ -1,0 +1,23 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 180
+hide empty description
+left to right direction
+state queued
+state running
+state succeeded
+state failed
+state cancelled
+[*] --> queued
+queued --> running : 领取并递增attempts
+running --> succeeded : 文件及资产提交成功
+running --> failed : 失败或失去租约
+failed -up-> queued : 可重试且attempts<3
+queued --> cancelled : 用户取消
+running --> cancelled : 用户取消
+succeeded --> [*]
+cancelled --> [*]
+@enduml
