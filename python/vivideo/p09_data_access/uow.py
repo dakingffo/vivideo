@@ -405,6 +405,8 @@ class UnitOfWork:
             db.execute('DELETE FROM trait_proposals WHERE session_id=?', (sid,))
             db.execute('DELETE FROM preparations WHERE session_id=?', (sid,))
             db.execute('DELETE FROM messages WHERE session_id=?', (sid,))
+            db.execute('DELETE FROM cancelled_requests WHERE id IN (SELECT id FROM requests WHERE session_id=?)', (sid,))
+            db.execute('DELETE FROM request_attempts WHERE request_id IN (SELECT id FROM requests WHERE session_id=?)', (sid,))
             db.execute('DELETE FROM requests WHERE session_id=?', (sid,))
         path = space_root(space) / 'sessions' / sid / 'memory.md'
         path.unlink(missing_ok=True)

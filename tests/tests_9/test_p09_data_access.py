@@ -161,3 +161,19 @@ def test_delete_session_table_5_5_and_draft_cleanup(tmp_path, monkeypatch):
         assert db.execute('SELECT source_session_id FROM video_feedback WHERE video_id=?', (vid,)).fetchone()[0] is None
         assert db.execute('SELECT session_id FROM feedback_events WHERE video_id=?', (vid,)).fetchone()[0] is None
         assert db.execute('SELECT session_id FROM watch_events WHERE video_id=?', (vid,)).fetchone()[0] is None
+
+
+def test_delete_session_legacy_request_attempts_without_cascade(tmp_path, monkeypatch):
+    monkeypatch.setenv('VIVIDEO_DATA_DIR', str(tmp_path))
+    s = UnitOfWork.create_session('learning', '旧库兼容')
+    sid, rid = s['id'], str(uuid4())
+    _, gen = UnitOfWork.claim_request('learning', sid, rid, '测试', True)
+    UnitOfWork.fail_request('learning', rid, gen)
+    # 模拟历史 space.db 中 request_attempts 无 ON DELETE CASCADE 的建表约束
+    with database('learning') as db:
+        db.execute('PRAGMA foreign_keys=OFF')
+        db.execute('DROP TABLE request_attempts')
+        db.execute('CREATE TABLE request_attempts (request_id TEXT PRIMARY KEY REFERENCES requests(id), generation INTEGER NOT NULL, need_version INTEGER NOT NULL)')
+        db.execute('INSERT INTO request_attempts VALUES (?, 1, 0)', (rid,))
+        db.execute('PRAGMA foreign_keys=ON')
+    assert UnitOfWork.delete_session('learning', sid) == {'deleted': True}

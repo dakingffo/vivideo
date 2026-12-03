@@ -36,7 +36,18 @@ class ToolSessionState:
         with database(call_ctx.space_id) as db:
             videos = [
                 dict(row)
-                for row in db.execute('SELECT * FROM videos ORDER BY created DESC LIMIT 100').fetchall()
+                for row in db.execute(
+                    '''SELECT v.id, v.url, v.query, v.created,
+                              COALESCE(a.title, '') AS title,
+                              COALESCE(a.summary, '') AS summary,
+                              COALESCE(a.author, '') AS author,
+                              COALESCE(a.duration, 0) AS duration_seconds,
+                              COALESCE(a.state, 'missing') AS cache_state
+                       FROM videos v
+                       LEFT JOIN media_assets a ON a.video_id = v.id
+                       WHERE COALESCE(a.state, 'missing') != 'evicted'
+                       ORDER BY v.created DESC LIMIT 200'''
+                ).fetchall()
             ]
         self.pending.catalog = {v['id']: v for v in videos}
         self.need = UnitOfWork.read_snapshot(call_ctx.space_id, call_ctx.session_id)['current_need']
@@ -223,6 +234,8 @@ def build_server(state: ToolSessionState) -> FastMCP:
             state.blocked,
             space=ctx.space_id,
         )
+        if recommendations and not validated:
+            raise ValueError('所选视频不符合当前时长上限、排除词或已被标记不感兴趣，请改选符合条件的视频或不传 recommendations')
         for item in validated:
             state.pending.saved_links[item['id']] = state.pending.catalog[item['id']]
         selected_ids = {item['id'] for item in validated}

@@ -105,3 +105,18 @@ def test_draft_plan_activation_job_retry_and_cache_rules(tmp_path, monkeypatch):
     # 验证媒体 worker 中的 reconcile 调用无同名函数遮蔽问题
     from vivideo.p07_media import worker as media_worker
     media_worker.reconcile('learning')
+
+    # 验证多关键词空格查询在包含修饰词时仍能召回匹配且满足时长约束的视频
+    with database('learning') as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute("INSERT INTO videos VALUES ('v_multi', 'https://vimeo.com/8888', 'Claude Code', ?)", (int(time.time() * 1000),))
+        db.execute(
+            "INSERT INTO media_assets(video_id, title, summary, author, state, duration) VALUES ('v_multi', '零基础入门Claude Code终端实操', '演示', 'UP', 'ready', 300)"
+        )
+    found = MediaService.query_videos(
+        'learning',
+        'Claude Code 终端 十分钟内',
+        ready_only=True,
+        conditions={'max_duration_seconds': {'state': 'specified', 'value': 600}},
+    )
+    assert [r['id'] for r in found] == ['v_multi']

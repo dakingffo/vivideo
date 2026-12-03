@@ -262,14 +262,26 @@ def activate_or_commit_plan(
         old = prior_active if prior_active is not None else repo.latest_active_plan(db, sid)
         first = old is None
         new_topic = bool(draft_info and draft_info.get('new_topic'))
-        need_replace = bool(draft_info) or (old is not None and old['phase'] == 'clarifying') or (first and bool(selected_items))
+        need_replace = (
+            bool(draft_info)
+            or (old is not None and old['phase'] == 'clarifying')
+            or (bool(selected_items) and (first or old['request_id'] != rid))
+        )
         if need_replace:
             topic = (draft_info or {}).get('topic') or (old['topic'] if old else user_message[:200])
-            queries = (draft_info or {}).get('queries') or [topic + (' ' + user_message[:150] if old else '')]
+            queries = (draft_info or {}).get('queries') or (
+                json.loads(old['queries']) if old and not draft_info else [topic + (' ' + user_message[:150] if old else '')]
+            )
             clean_queries = [str(q).strip()[:300] for q in queries[:4] if str(q).strip()] or [topic[:300]]
             phase = 'clarifying' if (first and not selected_items and draft_info) or new_topic else 'recommending'
             if first and draft_info and not old:
                 phase = 'clarifying'
+            carry_completed = (
+                old is not None
+                and old['status'] == 'completed'
+                and not draft_info
+                and phase == 'recommending'
+            )
             max_rev_row = db.execute('SELECT COALESCE(MAX(revision), 0) FROM preparations WHERE session_id=?', (sid,)).fetchone()
             revision = int(max_rev_row[0]) + 1
             pid = str(uuid4())
@@ -278,7 +290,7 @@ def activate_or_commit_plan(
                 '''INSERT INTO preparations(
                        id, session_id, request_id, revision, phase, topic, queries,
                        status, error, conditions, generation, expected_need_version, need_version, created
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', '', ?, ?, ?, ?, ?)''',
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)''',
                 (
                     pid,
                     sid,
@@ -287,6 +299,7 @@ def activate_or_commit_plan(
                     phase,
                     topic[:200],
                     json.dumps(clean_queries, ensure_ascii=False),
+                    'completed' if carry_completed else 'active',
                     json.dumps(need['conditions'], ensure_ascii=False),
                     generation,
                     expected_need_version,
@@ -294,13 +307,25 @@ def activate_or_commit_plan(
                     time.time(),
                 ),
             )
-            enqueue(db, 'search', pid, 50)
+            if old is not None and not new_topic:
+                db.execute(
+                    'INSERT OR IGNORE INTO plan_candidates(plan_id, video_id) SELECT ?, video_id FROM plan_candidates WHERE plan_id=?',
+                    (pid, old['id']),
+                )
+            if not carry_completed:
+                enqueue(db, 'search', pid, 50)
             plan = db.execute('SELECT * FROM preparations WHERE id=?', (pid,)).fetchone()
         else:
             plan = old
 
     if plan is None:
         return None
+
+    # 若本轮模型在 respond_to_user 中已明确选出推荐视频，即使同时用 new_topic=True 预取更多新主题视频，
+    # 本轮也应直接作为 recommending 提交，不能把模型已选出的就绪推荐清空。
+    if selected_items and plan['phase'] == 'clarifying':
+        db.execute("UPDATE preparations SET phase='recommending' WHERE id=?", (plan['id'],))
+        plan = db.execute('SELECT * FROM preparations WHERE id=?', (plan['id'],)).fetchone()
 
     chosen = [] if plan['phase'] == 'clarifying' else list(selected_items)[:3]
     for rank, item in enumerate(chosen, start=1):
@@ -401,22 +426,36 @@ def query_videos(
 ) -> list[dict[str, Any]]:
     conditions = conditions or {}
     limit = max(1, min(20, int(limit)))
+    tokens = [tok for tok in query.strip().split() if tok][:8]
+    haystack = "lower(a.title||' '||a.summary||' '||v.query||' '||v.url)"
     with database(space) as db:
-        sql = """SELECT a.*, v.url FROM media_assets a JOIN videos v ON v.id=a.video_id
-                 WHERE a.state!='evicted'
-                   AND (?=0 OR a.state='ready')
-                   AND instr(lower(a.title||' '||a.summary||' '||v.query||' '||v.url), lower(?))>0"""
-        args: list[Any] = [int(ready_only), query]
+        base_where = "a.state!='evicted' AND (?=0 OR a.state='ready')"
+        base_args: list[Any] = [int(ready_only)]
         maximum = conditions.get('max_duration_seconds', {})
         if maximum.get('state') == 'specified':
-            sql += ' AND a.duration>0 AND a.duration<=?'
-            args.append(maximum['value'])
+            base_where += ' AND a.duration>0 AND a.duration<=?'
+            base_args.append(maximum['value'])
         excluded = conditions.get('excluded_terms', {})
         if excluded.get('state') == 'specified':
             for term in excluded['value']:
-                sql += " AND instr(lower(a.title||' '||a.summary||' '||a.author), lower(?))=0"
-                args.append(term)
-        rows = db.execute(sql + " ORDER BY a.state='ready' DESC, a.last_access DESC LIMIT ?", [*args, limit]).fetchall()
+                base_where += " AND instr(lower(a.title||' '||a.summary||' '||a.author), lower(?))=0"
+                base_args.append(term)
+
+        if len(tokens) <= 1:
+            token = tokens[0] if tokens else ''
+            sql = f"SELECT a.*, v.url FROM media_assets a JOIN videos v ON v.id=a.video_id WHERE {base_where} AND instr({haystack}, lower(?))>0 ORDER BY a.state='ready' DESC, a.last_access DESC LIMIT ?"
+            rows = db.execute(sql, [*base_args, token, limit]).fetchall()
+            return [video_public(r, space) for r in rows]
+
+        # 多词查询：优先全部命中（AND），若无全命中则按命中词数降序召回
+        and_clause = ' AND '.join(f'instr({haystack}, lower(?))>0' for _ in tokens)
+        sql_and = f"SELECT a.*, v.url FROM media_assets a JOIN videos v ON v.id=a.video_id WHERE {base_where} AND {and_clause} ORDER BY a.state='ready' DESC, a.last_access DESC LIMIT ?"
+        rows = db.execute(sql_and, [*base_args, *tokens, limit]).fetchall()
+        if not rows:
+            score_expr = ' + '.join(f'(instr({haystack}, lower(?))>0)' for _ in tokens)
+            or_clause = ' OR '.join(f'instr({haystack}, lower(?))>0' for _ in tokens)
+            sql_or = f"SELECT a.*, v.url FROM media_assets a JOIN videos v ON v.id=a.video_id WHERE {base_where} AND ({or_clause}) ORDER BY ({score_expr}) DESC, a.state='ready' DESC, a.last_access DESC LIMIT ?"
+            rows = db.execute(sql_or, [*base_args, *tokens, *tokens, limit]).fetchall()
         return [video_public(r, space) for r in rows]
 
 

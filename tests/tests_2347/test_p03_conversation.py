@@ -164,3 +164,88 @@ def test_process_turn_with_mcp_draft_activation_and_failure_cleanup(tmp_path, mo
 
     ctx = CallContext(space_id='learning', session_id=sid)
     assert ctx.generation == 1 and isinstance(PendingChangeSet().catalog, dict)
+
+    # 回归：即使未调用 query_local_videos，直接引用已知 ready 视频也应保留 duration 并通过时长上限校验
+    step['n'] = 0
+
+    async def direct_pick_complete(self, messages, tools, *, timeout, max_tokens=2400):
+        return {
+            'role': 'assistant',
+            'content': '',
+            'tool_calls': [
+                {
+                    'id': 'tc_direct',
+                    'type': 'function',
+                    'function': {
+                        'name': 'respond_to_user',
+                        'arguments': json.dumps({
+                            'text': '继续看这条 Python 实战视频。',
+                            'recommendations': [{'video_id': vid, 'reason': '600 秒符合 1200 秒上限'}],
+                        }),
+                    },
+                }
+            ],
+        }
+
+    monkeypatch.setattr(ModelGateway, 'complete', direct_pick_complete)
+    rid3 = str(uuid4())
+    res3 = asyncio.run(ConversationService.process_turn('learning', sid, rid3, '看1', True, expected_need_version=1))
+    assert [v['id'] for v in res3['videos']] == [vid]
+    assert res3['videos'][0]['duration_seconds'] == 600
+
+    # 回归：切换新话题时同时调用 prepare_domain_videos(new_topic=True) 与 respond_to_user 推荐本地已有视频，不能被 clarifying 清空
+    vid_new = 'video_ready_rust'
+    rust_dir = media_root('learning') / 'assets' / f'{vid_new}-owner'
+    rust_dir.mkdir(parents=True, exist_ok=True)
+    (rust_dir / 'video.mp4').write_bytes(b'mp4')
+    with database('learning') as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute("INSERT INTO videos VALUES (?, 'https://vimeo.com/1000', 'rust', ?)", (vid_new, int(time.time() * 1000)))
+        db.execute(
+            "INSERT INTO media_assets(video_id, title, summary, author, state, relative_path, duration, bytes) VALUES (?, 'Rust 实战对比', '对比', 'UP', 'ready', ?, 400, 3)",
+            (vid_new, f'assets/{vid_new}-owner/video.mp4'),
+        )
+
+    step['n'] = 0
+
+    async def new_topic_with_ready_rec(self, messages, tools, *, timeout, max_tokens=2400):
+        step['n'] += 1
+        if step['n'] == 1:
+            return {
+                'role': 'assistant',
+                'content': '',
+                'tool_calls': [
+                    {
+                        'id': 'tc_new_topic',
+                        'type': 'function',
+                        'function': {
+                            'name': 'prepare_domain_videos',
+                            'arguments': json.dumps({'topic': 'Rust 对比', 'queries': ['Rust 对比'], 'new_topic': True}),
+                        },
+                    }
+                ],
+            }
+        return {
+            'role': 'assistant',
+            'content': '',
+            'tool_calls': [
+                {
+                    'id': 'tc_new_resp',
+                    'type': 'function',
+                    'function': {
+                        'name': 'respond_to_user',
+                        'arguments': json.dumps({
+                            'text': '库里正好有一条现成的 Rust 对比视频，同时我也在后台继续搜更多。',
+                            'recommendations': [{'video_id': vid_new, 'reason': '本地已有且时长符合'}],
+                        }),
+                    },
+                }
+            ],
+        }
+
+    monkeypatch.setattr(ModelGateway, 'complete', new_topic_with_ready_rec)
+    rid4 = str(uuid4())
+    res4 = asyncio.run(ConversationService.process_turn('learning', sid, rid4, '我想看 Rust 对比', True, expected_need_version=1))
+    assert [v['id'] for v in res4['videos']] == [vid_new]
+    assert res4['preparation']['phase'] == 'recommending'
+    assert res4['has_evidence'] is True
